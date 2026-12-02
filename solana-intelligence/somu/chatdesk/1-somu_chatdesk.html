@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SOMU Chatdesk | whale desk that talks</title>
+<style>
+:root{--bg:#0b141a;--hd:#202c33;--in:#202c33;--out:#005c4b;--tx:#e9edef;--dim:#8696a0;--g:#25d366;--r:#ff6b6b;--y:#ffd166;--b:#53bdeb}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:15px/1.35 -apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--hd);padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #0006}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#25d366,#128c7e);display:grid;place-items:center;font-weight:800;color:#06241c}
+header h1{font-size:16px;font-weight:700}
+header small{display:block;color:var(--dim);font-size:12px}
+#eq{margin-left:auto;text-align:right;font-weight:800}
+#eq small{font-weight:500}
+#rail{display:flex;gap:8px;overflow-x:auto;padding:8px 10px;background:#111b21;border-bottom:1px solid #0006;min-height:50px}
+#rail::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border-radius:999px;padding:5px 11px;background:#1f2c34;font-weight:700;font-size:13px;border:1px solid #2a3942;color:var(--tx)}
+.chip.up{border-color:#25d36688;color:var(--g)}.chip.dn{border-color:#ff6b6b88;color:var(--r)}
+.chip.none{color:var(--dim);font-weight:500}
+#feed{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:#0b141a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='3' cy='3' r='1' fill='%23ffffff10'/%3E%3C/svg%3E")}
+.m{max-width:86%;padding:7px 10px 5px;border-radius:10px;background:var(--in);align-self:flex-start;word-wrap:break-word}
+.m.me{background:var(--out);align-self:flex-end}
+.m.sys{align-self:center;background:#182229;color:var(--dim);font-size:12px;max-width:94%;text-align:center}
+.m b.n{display:block;font-size:12px;color:var(--b)}
+.m.buy b.n{color:var(--g)}.m.sell b.n{color:var(--y)}.m.rug b.n{color:var(--r)}
+.m time{display:block;text-align:right;font-size:10px;color:var(--dim);margin-top:2px}
+.m a.lk,.m button.bt{display:inline-block;margin:6px 6px 2px 0;padding:4px 9px;border-radius:8px;background:#0f2a35;color:var(--b);font:600 12px -apple-system,"Segoe UI",sans-serif;text-decoration:none;border:1px solid #1d4452}
+.m button.bt{background:#2a1f12;color:var(--y);border-color:#5a4524}
+footer{background:var(--hd);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap}
+footer button{flex:1 1 22%;border:0;border-radius:999px;background:#2a3942;color:var(--tx);padding:9px 4px;font:600 13px -apple-system,"Segoe UI",sans-serif}
+footer button.go{background:var(--g);color:#06241c}
+dialog{border:0;border-radius:18px 18px 0 0;background:#111b21;color:var(--tx);width:100%;max-width:520px;margin:auto auto 0;padding:16px;max-height:88vh;overflow:auto}
+dialog::backdrop{background:#000a}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.k{background:#1a262d;border-radius:10px;padding:7px 9px}.k small{display:block;color:var(--dim);font-size:11px;text-transform:uppercase}.k b{font-size:15px}
+.up{color:var(--g)}.dn{color:var(--r)}
+dialog a.lk,dialog button.bt{display:inline-block;margin:4px 6px 0 0;padding:7px 12px;border-radius:10px;background:#0f2a35;color:var(--b);font:600 13px -apple-system,"Segoe UI",sans-serif;text-decoration:none;border:1px solid #1d4452}
+dialog button.red{background:#3a1717;color:var(--r);border-color:#6b2a2a}
+</style></head><body>
+<header><div class="av">S</div><div><h1>Somu Desk</h1><small id="stat">booting…</small></div><div id="eq">$110.00<small id="eqs"></small></div></header>
+<div id="rail"></div>
+<div id="feed"></div>
+<footer id="bar"></footer>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+/* SOMU Chatdesk: the desk talks. State changes only through step(state,event), a pure reducer; every event also becomes a chat bubble. */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>(n<0?'-':'')+'$'+Math.abs(n).toFixed(2);
+const px=n=>{n=+n;return n<0.01?'$'+n.toPrecision(3):usd(n)};
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000);return s<60?Math.floor(s)+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h'};
+const hm=t=>new Date(t).toTimeString().slice(0,5);
+const R={book:110,slot:10,fee:0.35,min:5,max:10,tp:1.5,whaleUsd:120,liqDrop:0.4,dumpPx:0.4,minLiq:8000};
+const dsU=c=>'https://dexscreener.com/solana/'+encodeURIComponent(c.pair||c.mint);
+const gmU=c=>'https://gmgn.ai/sol/token/'+encodeURIComponent(c.mint);
+const links=c=>'<a class="lk" target="_blank" rel="noopener" href="'+dsU(c)+'">DexScreener</a><a class="lk" target="_blank" rel="noopener" href="'+gmU(c)+'">GMGN</a>';
+const fresh=()=>({cash:R.book,fees:0,pos:[],hist:[],feed:[{k:'sys',t:Date.now(),h:'Desk online. $110 book, $10 per coin, $0.70 round trip. Paper only.'}],wal:{}});
+const val=p=>R.slot*(p.last/p.entry);
+const equity=s=>s.cash+s.pos.reduce((a,p)=>a+val(p),0);
+const say=(s,k,h,who)=>({...s,feed:[...s.feed,{k,t:Date.now(),h,who}].slice(-150)});
+/* reducer */
+function step(s,e){
+ if(e.type==='buy'){
+  const c=e.c;if(s.pos.length>=R.max||s.cash<R.slot+R.fee||!(c.px>0)||s.pos.some(p=>p.mint===c.mint))return s;
+  const p={id:Date.now()+':'+c.mint,mint:c.mint,pair:c.pair,sym:c.sym,entry:c.px,last:c.px,liq0:c.liq,t:Date.now(),whale:e.whale||null,src:e.src};
+  let n={...s,cash:s.cash-R.slot-R.fee,fees:s.fees+R.fee,pos:[...s.pos,p]};
+  if(e.whale&&e.whale!=='volume-proxy')n.wal={...n.wal,[e.whale]:{...(n.wal[e.whale]||{calls:0,won:0}),open:c.mint}};
+  return say(n,'buy','Bought <b>'+esc(c.sym)+'</b> at '+px(c.px)+' ('+esc(e.src)+'). $10 in, fee $0.35.<div>'+links(c)+'</div>','Entry');
+ }
+ if(e.type==='sell'){
+  const p=s.pos.find(x=>x.id===e.id);if(!p)return s;
+  const back=R.slot*(e.price/p.entry)-R.fee,pnl=back-R.slot-R.fee;
+  let n={...s,cash:s.cash+back,fees:s.fees+R.fee,pos:s.pos.filter(x=>x.id!==p.id),hist:[{sym:p.sym,mint:p.mint,pair:p.pair,why:e.why,pnl,t:Date.now()},...s.hist].slice(0,200)};
+  if(p.whale&&n.wal[p.whale]){const w={...n.wal[p.whale]};w.calls++;if(pnl>0)w.won++;delete w.open;n.wal={...n.wal,[p.whale]:w}}
+  return say(n,/rug/.test(e.why)?'rug':'sell','Sold <b>'+esc(p.sym)+'</b>: '+esc(e.why)+'. Net <span class="'+(pnl>=0?'up':'dn')+'">'+(pnl>=0?'+':'')+usd(pnl)+'</span> after fees.<div>'+links(p)+'</div>','Exit');
+ }
+ if(e.type==='mark'){return {...s,pos:s.pos.map(p=>e.px[p.mint]?{...p,last:e.px[p.mint]}:p)}}
+ if(e.type==='say')return say(s,e.k||'sys',e.h,e.who);
+ if(e.type==='reset')return fresh();
+ return s}
+/* policy */
+function risky(c){return c.liq<R.minLiq||c.ageH<0.2||(c.b+c.s>40&&c.s>c.b*2)}
+function heat(mint,now){const a=(WB.get(mint)||[]).filter(x=>now-x.t<1800000);return{wallets:[...new Set(a.map(x=>x.w))],usd:a.reduce((z,x)=>z+x.usd,0)}}
+function judge(p,c){
+ const r=c.px/p.entry;
+ if(p.liq0>0&&c.liq<=p.liq0*(1-R.liqDrop))return{sell:true,why:'rug guard: liquidity pulled'};
+ if(r<=1-R.dumpPx&&c.b===0&&c.s>0)return{sell:true,why:'rug guard: dumped with no buyers'};
+ if(r>=R.tp)return{sell:true,why:'1.5x take profit'};
+ const ws=p.whale&&WS.get(p.mint+'|'+p.whale);
+ if(ws&&ws>=p.t)return r>1?{sell:true,why:'whale exited in profit, we followed'}:{sell:false,note:'whale exited at a loss, we hold'};
+ return{sell:false}}
+function plan(s,list,now){
+ const held=new Set(s.pos.map(p=>p.mint)),room=Math.min(R.max-s.pos.length,Math.floor(s.cash/(R.slot+R.fee)));
+ const ok=list.filter(c=>!held.has(c.mint)&&c.px>0&&!risky(c)).map(c=>({c,h:heat(c.mint,now)}));
+ const led=ok.filter(x=>x.h.wallets.length).sort((a,b)=>b.h.wallets.length-a.h.wallets.length||b.h.usd-a.h.usd).slice(0,room).map(x=>({c:x.c,whale:x.h.wallets[0],src:x.h.wallets.length>1?'2+ whales':'whale'}));
+ const need=Math.max(0,R.min-s.pos.length-led.length);
+ if(need)ok.filter(x=>!x.h.wallets.length&&x.c.b>x.c.s*1.2).sort((a,b)=>(b.c.b-b.c.s)-(a.c.b-a.c.s)).slice(0,Math.min(need,room-led.length)).forEach(x=>led.push({c:x.c,whale:null,src:'buy pressure'}));
+ return led}
+/* ---- data ---- */
+const MKT=new Map(),WB=new Map(),WS=new Map();let rpcUp=null,busy=false,S=(()=>{try{const j=JSON.parse(localStorage.getItem('chatdesk_v1')||'null');if(j&&j.pos)return j}catch(e){}return fresh()})();
+async function rpc(m,p){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),9000);try{const r=await fetch('https://api.mainnet-beta.solana.com',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p})});const j=await r.json();if(j.error)throw 0;rpcUp=true;return j.result}catch(e){rpcUp=false;throw e}finally{clearTimeout(to)}}
+const jget=u=>fetch(u).then(r=>r.json());
+const norm=p=>{const h=(p.txns||{}).h1||{};return{mint:p.baseToken.address,sym:p.baseToken.symbol||'?',px:+p.priceUsd||0,liq:(p.liquidity||{}).usd||0,vol:(p.volume||{}).h1||0,b:h.buys||0,s:h.sells||0,ageH:(Date.now()-(p.pairCreatedAt||Date.now()))/36e5,pair:p.pairAddress}};
+async function pull(){
+ const [a,b]=await Promise.all([jget('https://api.dexscreener.com/token-boosts/top/v1').catch(()=>[]),jget('https://api.dexscreener.com/token-profiles/latest/v1').catch(()=>[])]);
+ const ids=[...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])].filter(x=>x.chainId==='solana').map(x=>x.tokenAddress))].slice(0,30);
+ if(!ids.length)return[];
+ const j=await jget('https://api.dexscreener.com/latest/dex/tokens/'+ids.join(',')),best=new Map();
+ (j.pairs||[]).forEach(p=>{if(p.chainId!=='solana'||!p.baseToken)return;const o=best.get(p.baseToken.address);if(!o||((p.liquidity||{}).usd||0)>((o.liquidity||{}).usd||0))best.set(p.baseToken.address,p)});
+ return[...best.values()].map(norm)}
+async function trail(c){
+ if(rpcUp===false)return;
+ try{const sg=await rpc('getSignaturesForAddress',[c.pair,{limit:10}]);
+  for(const g of (sg||[]).slice(0,5)){
+   const t=await rpc('getTransaction',[g.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}]),m=t&&t.meta;if(!m||m.err)continue;
+   const at=(t.blockTime||Date.now()/1000)*1000,pre=m.preTokenBalances||[],post=m.postTokenBalances||[];
+   const owners=new Set([...pre,...post].filter(x=>x.mint===c.mint).map(x=>x.owner));
+   const amt=(arr,o)=>arr.filter(x=>x.mint===c.mint&&x.owner===o).reduce((z,x)=>z+((x.uiTokenAmount||{}).uiAmount||0),0);
+   owners.forEach(o=>{const d=amt(post,o)-amt(pre,o),u=Math.abs(d)*c.px;if(!o||u<R.whaleUsd)return;
+    if(d>0){const l=WB.get(c.mint)||[];if(!l.some(x=>x.w===o&&Math.abs(x.t-at)<2000)){l.push({w:o,usd:u,t:at});WB.set(c.mint,l.slice(-20))}}
+    else{const k=c.mint+'|'+o;if(!(WS.get(k)>=at))WS.set(k,at)}})}
+ }catch(e){}}
+function dispatch(e){S=step(S,e);try{localStorage.setItem('chatdesk_v1',JSON.stringify({...S,hist:S.hist.slice(0,100)}))}catch(x){}paint()}
+function sweep(){let n=0;
+ const m={};S.pos.forEach(p=>{const c=MKT.get(p.mint);if(c)m[p.mint]=c.px});dispatch({type:'mark',px:m});
+ for(const p of [...S.pos]){const c=MKT.get(p.mint);if(!c)continue;const d=judge(p,c);if(d.sell){dispatch({type:'sell',id:p.id,price:c.px,why:d.why});n++}else if(d.note&&!p.noted){dispatch({type:'say',k:'sys',h:esc(p.sym)+': '+esc(d.note)+'.'});S={...S,pos:S.pos.map(x=>x.id===p.id?{...x,noted:1}:x)}}}
+ return n}
+async function cycle(){
+ if(busy)return;busy=true;$('#stat').textContent='scanning…';
+ try{const list=(await pull()).filter(c=>c.liq>=R.minLiq&&c.ageH<72&&c.px>0);list.forEach(c=>MKT.set(c.mint,c));
+  const lead=[...list].sort((a,b)=>(b.b-b.s)-(a.b-a.s)).slice(0,5),mine=S.pos.filter(p=>p.whale).map(p=>MKT.get(p.mint)).filter(Boolean).slice(0,3);
+  for(const c of [...lead,...mine])await trail(c);
+  if(rpcUp===false)list.forEach(c=>{if(c.vol>=40000&&c.b>c.s*1.5&&!(WB.get(c.mint)||[]).length)WB.set(c.mint,[{w:'volume-proxy',usd:c.vol/4,t:Date.now()}])});
+  const closed=sweep(),picks=plan(S,list,Date.now());picks.forEach(x=>dispatch({type:'buy',c:x.c,whale:x.whale,src:x.src}));
+  dispatch({type:'say',k:'sys',h:(rpcUp===false?'RPC down, using a volume proxy (not whales). ':'Whale trail live. ')+list.length+' coins scanned, '+picks.length+' opened, '+closed+' closed.'});
+  $('#stat').textContent=(rpcUp===false?'volume proxy':'whale trail live')+' · '+S.pos.length+'/'+R.max+' open';
+ }catch(e){$('#stat').textContent='scan failed, retrying'}
+ busy=false}
+/* ---- UI ---- */
+let lastN=-1;
+function paint(){
+ const e=equity(S),d=e-R.book;$('#eq').innerHTML='<span class="'+(d>=0?'up':'dn')+'">'+usd(e)+'</span><small>'+(d>=0?'+':'')+usd(d)+' vs $110</small>';
+ $('#rail').innerHTML=S.pos.length?S.pos.map(p=>{const pl=val(p)-R.slot;return '<button class="chip '+(pl>=0?'up':'dn')+'" data-m="'+esc(p.mint)+'">'+esc(p.sym)+' '+(pl>=0?'+':'')+pl.toFixed(2)+'</button>'}).join(''):'<span class="chip none">no open positions yet</span>';
+ document.querySelectorAll('#rail .chip[data-m]').forEach(b=>b.onclick=()=>sheet(b.dataset.m));
+ $('#bar').innerHTML='<button class="go" id="bSc">Scan now</button><button id="bPos">Positions</button><button id="bHi">History</button><button id="bRu">Rules</button>';
+ $('#bSc').onclick=()=>cycle();$('#bPos').onclick=()=>dispatch({type:'say',k:'me',h:posText(),who:null});$('#bHi').onclick=()=>dispatch({type:'say',k:'me',h:histText()});$('#bRu').onclick=()=>dispatch({type:'say',k:'sys',h:'$110 book · $10 per coin · $0.70 round-trip fee · whale-led entries · exit only when the followed whale sells in profit, or at 1.5x · a whale loss exit is never copied · rug guard first (liquidity down 40% from entry, or a dump with no buyers) · min 5, max 10. Paper only; runs only while this page is open. <button class="bt" id="bT">self-test</button>'});
+ if(S.feed.length!==lastN){lastN=S.feed.length;const f=$('#feed'),atEnd=f.scrollHeight-f.scrollTop-f.clientHeight<80;
+  f.innerHTML=S.feed.map(m=>'<div class="m '+esc(m.k)+'">'+(m.who?'<b class="n">'+esc(m.who)+'</b>':'')+m.h+'<time>'+hm(m.t)+'</time></div>').join('');
+  f.querySelectorAll('#bT').forEach(b=>b.onclick=()=>{dispatch({type:'say',k:'sys',h:'self-test: '+esc(tests().replace(/\n/g,' | '))})});
+  if(atEnd||lastN<3)f.scrollTop=f.scrollHeight}}
+function posText(){return S.pos.length?S.pos.map(p=>{const pl=val(p)-R.slot;return esc(p.sym)+' '+(pl>=0?'+':'')+usd(pl)+' · '+ago(p.t)}).join('<br>'):'No open positions.'}
+function histText(){return S.hist.length?S.hist.slice(0,8).map(h=>esc(h.sym)+' '+(h.pnl>=0?'+':'')+usd(h.pnl)+' · '+esc(h.why)).join('<br>'):'Nothing closed yet.'}
+function sheet(mint){
+ const p=S.pos.find(x=>x.mint===mint),h=S.hist.find(x=>x.mint===mint),c=MKT.get(mint)||{mint,pair:(p||h||{}).pair,sym:(p||h||{}).sym};
+ const r=p?p.last/p.entry:null,ht=heat(mint,Date.now()),kv=(k,v)=>'<div class="k"><small>'+k+'</small><b>'+v+'</b></div>',d=$('#dlg');
+ d.innerHTML='<h3 style="font-size:20px">'+esc(c.sym||'?')+'</h3><div style="font-size:11px;word-break:break-all;color:var(--dim);margin:4px 0 8px">'+esc(mint)+'</div>'+links(c)
+  +'<div class="g2">'+kv('Price',px(c.px||(p?p.last:0)))+kv('Liquidity',usd(c.liq||0))+kv('1h volume',usd(c.vol||0))+kv('1h buys / sells',(c.b||0)+' / '+(c.s||0))
+  +kv('Age',c.ageH!=null?c.ageH.toFixed(1)+'h':'n/a')+kv('Rug check',c.liq!=null?(risky(c)?'<span class="dn">risky</span>':'<span class="up">clear</span>'):'n/a')
+  +(p?kv('Entry',px(p.entry))+kv('P&amp;L',(r>=1?'+':'')+usd(R.slot*(r-1)))+kv('1.5x target',px(p.entry*R.tp))+kv('Rug-guard liq',usd(p.liq0*(1-R.liqDrop)))+kv('Entered via',esc(p.whale?p.whale.slice(0,8)+'…':p.src))+kv('Held',ago(p.t)):'')
+  +'</div><div style="color:var(--dim);font-size:12px">Whale buys (30m): '+ht.wallets.length+' wallet(s), '+usd(ht.usd)+'</div><div style="margin-top:10px">'+(p?'<button class="bt red" id="sn">Sell now</button>':'')+'<button class="bt" id="cl">Close</button></div>';
+ d.showModal();$('#cl').onclick=()=>d.close();const s=$('#sn');if(s)s.onclick=()=>{dispatch({type:'sell',id:p.id,price:p.last,why:'manual sell'});d.close()}}
+/* ---- tests (pure reducer, so no live state touched) ---- */
+function tests(){
+ const out=[],T=(n,f)=>{try{const r=f();out.push([r===true,n+(r===true?'':' -> '+r)])}catch(e){out.push([false,n+' threw '+e.message])}};
+ const mk=(m,o)=>Object.assign({mint:m,sym:m,px:1,liq:30000,vol:50000,b:80,s:30,ageH:5,pair:'P'+m},o||{});
+ const buy=(s,c,w,src)=>step(s,{type:'buy',c,whale:w,src:src||'t'});
+ const near=(a,b)=>Math.abs(a-b)<1e-9;
+ T('reducer is pure: input state untouched',()=>{const s=fresh(),before=JSON.stringify(s);buy(s,mk('A'));return JSON.stringify(s)===before||'mutated'});
+ T('buy costs $10 + $0.35',()=>near(buy(fresh(),mk('A')).cash,99.65)||'cash');
+ T('flat round trip costs exactly $0.70',()=>{let s=buy(fresh(),mk('A'));s=step(s,{type:'sell',id:s.pos[0].id,price:1,why:'t'});return near(s.cash,109.3)&&near(s.fees,0.7)||s.cash+'/'+s.fees});
+ T('1.5x exit nets +$4.30',()=>{let s=buy(fresh(),mk('A'));const p=s.pos[0];if(!judge(p,mk('A',{px:1.5})).sell)return'no sell';s=step(s,{type:'sell',id:p.id,price:1.5,why:'tp'});return near(s.hist[0].pnl,4.3)||s.hist[0].pnl});
+ T('max 10 open',()=>{let s=fresh();for(let i=0;i<14;i++)s=buy(s,mk('C'+i));return s.pos.length===10||s.pos.length});
+ T('duplicate mint refused',()=>{let s=buy(fresh(),mk('A'));return buy(s,mk('A')).pos.length===1||'dup'});
+ T('whale profit exit is followed',()=>{const s=buy(fresh(),mk('A'),'W1');WS.set('A|W1',Date.now()+1);const j=judge(s.pos[0],mk('A',{px:1.2}));WS.delete('A|W1');return j.sell===true||'held'});
+ T('whale loss exit is NOT followed',()=>{const s=buy(fresh(),mk('A'),'W1');WS.set('A|W1',Date.now()+1);const j=judge(s.pos[0],mk('A',{px:0.9}));WS.delete('A|W1');return j.sell===false&&/loss/.test(j.note)||JSON.stringify(j)});
+ T('whale sell before our entry ignored',()=>{WS.set('A|W1',Date.now()-60000);const s=buy(fresh(),mk('A'),'W1');const j=judge(s.pos[0],mk('A',{px:1.2}));WS.delete('A|W1');return j.sell===false||'stale'});
+ T('rug guard is relative to entry liquidity',()=>{const s=buy(fresh(),mk('A',{liq:100000}));return judge(s.pos[0],mk('A',{liq:55000})).sell===true&&judge(s.pos[0],mk('A',{liq:80000})).sell===false||'bad'});
+ T('rug guard outranks whale-profit and TP',()=>{const s=buy(fresh(),mk('A',{liq:100000}),'W1');WS.set('A|W1',Date.now()+1);const j=judge(s.pos[0],mk('A',{px:1.6,liq:10000}));WS.delete('A|W1');return /rug/.test(j.why)||j.why});
+ T('plan skips risky coins',()=>plan(fresh(),[mk('R1',{liq:2000}),mk('R2',{b:3,s:90}),mk('R3',{ageH:0.05})],Date.now()).length===0||'took rug');
+ T('plan tops up to min 5 with buy pressure',()=>{const l=[];for(let i=0;i<8;i++)l.push(mk('F'+i,{b:120,s:10}));return plan(fresh(),l,Date.now()).length===5||'n'});
+ T('two-whale coin ranks first',()=>{WB.set('H',[{w:'x',usd:500,t:Date.now()},{w:'y',usd:400,t:Date.now()}]);const p=plan(fresh(),[mk('P1',{b:300,s:10}),mk('H')],Date.now());WB.delete('H');return p[0]&&p[0].c.mint==='H'&&p[0].src==='2+ whales'||'rank'});
+ T('whale buys older than 30m ignored',()=>{WB.set('H',[{w:'x',usd:500,t:Date.now()-3600000}]);const n=heat('H',Date.now()).wallets.length;WB.delete('H');return n===0||'stale'});
+ T('wallet scorecard records a win',()=>{let s=buy(fresh(),mk('A'),'W9');s=step(s,{type:'sell',id:s.pos[0].id,price:1.4,why:'t'});return s.wal.W9.calls===1&&s.wal.W9.won===1||JSON.stringify(s.wal)});
+ T('every trade also posts a chat bubble',()=>{let s=buy(fresh(),mk('A'));s=step(s,{type:'sell',id:s.pos[0].id,price:1,why:'t'});return s.feed.filter(m=>m.k==='buy'||m.k==='sell').length===2||s.feed.length});
+ T('chat bubbles carry DexScreener and GMGN links',()=>{const s=buy(fresh(),mk('A'));const h=s.feed[s.feed.length-1].h;return /dexscreener\.com\/solana\/PA/.test(h)&&/gmgn\.ai\/sol\/token\/A/.test(h)||h});
+ T('equity marks to market',()=>near(equity({cash:99.65,pos:[{entry:1,last:1.2}]}),99.65+12)||'eq');
+ T('esc neutralises markup',()=>esc('<i>"x"</i>')==='&lt;i&gt;&quot;x&quot;&lt;/i&gt;'||'esc');
+ const p=out.filter(x=>x[0]).length;return p+'/'+out.length+(p<out.length?'\n'+out.filter(x=>!x[0]).map(x=>x[1]).join('\n'):'')}
+/* ---- boot ---- */
+paint();setTimeout(cycle,1500);setInterval(cycle,80000);
+setInterval(()=>{if(S.pos.length)sweep()},6000);
+</script><script>try{if(location.hash==='#t'){document.title='ST:'+tests().replace(/\n/g,' | ')}}catch(e){document.title='STERR:'+e.message}</script></body></html>
