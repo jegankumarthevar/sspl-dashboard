@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SOMU TideBook | event-sourced paper whale ledger</title>
+<style>
+:root{--bg:#f4efe6;--card:#fffdf8;--ink:#2b2a26;--dim:#8a8577;--ln:#e3dccb;--g:#1f9d63;--r:#d64545;--b:#2563c9;--y:#c98a0a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:70px}
+header{padding:12px 14px 6px}
+header h1{font-size:17px;letter-spacing:.3px}header h1 span{color:var(--b)}
+.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 12px}
+.hero div{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:8px 10px}
+.hero small{display:block;color:var(--dim);font-size:10px;text-transform:uppercase;letter-spacing:.8px}
+.hero b{font-size:16px}
+#stat{padding:2px 14px;color:var(--dim);font-size:11.5px}
+main{padding:8px 12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;margin-bottom:9px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sym{font-weight:700;font-size:15px}
+.pill{display:inline-block;border-radius:20px;padding:1px 8px;font-size:10.5px;background:#eee8d8;color:var(--dim);margin-left:4px}
+.pill.w{background:#dff3e8;color:var(--g)}.pill.l{background:#e3ebfb;color:var(--b)}.pill.x{background:#fbe3e3;color:var(--r)}
+.up{color:var(--g)}.dn{color:var(--r)}.dim{color:var(--dim);font-size:12px}
+.meter{height:6px;background:#eee8d8;border-radius:4px;margin-top:7px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--g)}
+a.lk{color:var(--b);text-decoration:none;border:1px solid var(--ln);border-radius:8px;padding:2px 7px;font-size:11px;margin-right:4px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;padding:12px 0;font:inherit;font-size:12px;color:var(--dim)}
+nav button.on{color:var(--b);font-weight:700;box-shadow:inset 0 2px 0 var(--b)}
+.sheet{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;z-index:20}
+.sheet.show{display:flex}
+.sp{background:var(--card);width:100%;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.kv div{background:var(--bg);border-radius:10px;padding:6px 9px;font-size:13px}.kv small{display:block;color:var(--dim);font-size:10px;text-transform:uppercase}
+button.b{background:var(--ink);color:#fff;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px}
+button.o{background:none;border:1px solid var(--ln);border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;color:var(--ink)}
+.ev{font-size:12px;padding:4px 0;border-bottom:1px dotted var(--ln)}
+#tout{white-space:pre-wrap;font-size:11.5px;margin-top:8px}
+</style></head><body>
+<header><h1>SOMU <span>TideBook</span> <span class="dim">paper whale ledger</span></h1></header>
+<div class="hero"><div><small>equity</small><b id="hEq">--</b></div><div><small>cash</small><b id="hCash">--</b></div><div><small>open</small><b id="hOpen">--</b></div></div>
+<div id="stat">starting…</div>
+<main id="main"></main>
+<nav id="nav"><button data-t="desk" class="on">Desk</button><button data-t="coins">Coins</button><button data-t="whales">Whales</button><button data-t="ledger">Ledger</button></nav>
+<div class="sheet" id="sheet"><div class="sp" id="sp"></div></div>
+<script>
+'use strict';
+/* SOMU TideBook: event-sourced. Every number on screen is derived by folding an append-only event log. */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m$=n=>(n<0?'-':'')+'$'+Math.abs(n).toFixed(2);
+const mp=n=>{n=+n;return n<0.01?'$'+n.toPrecision(3):m$(n)};
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000);return s<60?Math.floor(s)+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h'};
+const CFG={book:110,slot:10,fee:0.35,min:5,max:10,tp:1.5,whaleUsd:120,rugLiq:0.6,rugPx:0.4,scanMs:80000,pollMs:6000};
+const KEY='tidebook_events';
+let EV=[];try{EV=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){EV=[]}
+const COINS=new Map();            // live market snapshot (not persisted)
+const WSEEN=new Map();            // mint -> [{w,usd,t}] whale buys seen
+const WSOLD=new Map();            // mint|wallet -> t of wallet sell
+let tab='desk',rpcOk=null,scanning=false,openedAt=Date.now();
+function emit(e){e.t=e.t||Date.now();EV.push(e);try{localStorage.setItem(KEY,JSON.stringify(EV.slice(-1500)))}catch(x){}}
+/* fold the log into state */
+function fold(ev){
+ const st={cash:CFG.book,fees:0,pos:[],closed:[],whales:{}};
+ for(const e of ev||EV){
+  if(e.k==='open'){st.cash-=CFG.slot+CFG.fee;st.fees+=CFG.fee;st.pos.push({id:e.id,mint:e.mint,pair:e.pair,sym:e.sym,entry:e.px,usd:CFG.slot,liq0:e.liq,t:e.t,whale:e.whale||null,last:e.px});
+   if(e.whale){const w=st.whales[e.whale]=st.whales[e.whale]||{calls:0,won:0};w.open=e.mint}}
+  else if(e.k==='close'){const i=st.pos.findIndex(p=>p.id===e.id);if(i<0)continue;const p=st.pos[i];st.pos.splice(i,1);
+   const net=CFG.slot*(e.px/p.entry)-CFG.fee;st.cash+=net;st.fees+=CFG.fee;
+   st.closed.unshift({id:p.id,mint:p.mint,pair:p.pair,sym:p.sym,why:e.why,pnl:net-CFG.slot-CFG.fee,t:e.t});
+   if(p.whale){const w=st.whales[p.whale]=st.whales[p.whale]||{calls:0,won:0};w.calls++;if(net>CFG.slot+CFG.fee)w.won++;delete w.open}}
+  else if(e.k==='reset'){st.cash=CFG.book;st.fees=0;st.pos=[];st.closed=[];st.whales={}}
+ }
+ st.pos.forEach(p=>{const c=COINS.get(p.mint);if(c)p.last=+c.px});
+ st.equity=st.cash+st.pos.reduce((a,p)=>a+p.usd*(p.last/p.entry),0);
+ return st}
+let ST=fold();
+function refold(){ST=fold()}
+let SEQ=EV.length+1;
+
+/* ---------- links ---------- */
+const dsUrl=c=>'https://dexscreener.com/solana/'+encodeURIComponent(c.pair||c.mint);
+const gmUrl=c=>'https://gmgn.ai/sol/token/'+encodeURIComponent(c.mint);
+const links=c=>'<a class="lk" target="_blank" rel="noopener" href="'+dsUrl(c)+'">DexScreener</a><a class="lk" target="_blank" rel="noopener" href="'+gmUrl(c)+'">GMGN</a>';
+
+/* ---------- decisions (pure) ---------- */
+function exitDecision(p,c,soldAt){
+ const ch=(+c.px)/p.entry;
+ if(p.liq0>0&&c.liq/p.liq0<=1-CFG.rugLiq)return{sell:true,why:'rug guard: liquidity pulled'};
+ if(ch<=1-CFG.rugPx&&c.buys1h===0&&c.sells1h>0)return{sell:true,why:'rug guard: dumped, no buyers'};
+ if(ch>=CFG.tp)return{sell:true,why:'1.5x take profit'};
+ if(p.whale&&soldAt&&soldAt>=p.t){
+  if(ch>1)return{sell:true,why:'whale sold in profit'};
+  return{sell:false,note:'whale sold at a loss, holding'}}
+ return{sell:false}}
+function whaleBuys(mint,now){return (WSEEN.get(mint)||[]).filter(b=>now-b.t<1800000)}
+function score(c,now){
+ const wb=whaleBuys(c.mint,now),ds=[...new Set(wb.map(b=>b.w))];
+ return{tier:ds.length>=2?2:ds.length===1?1:0,whale:ds.length?wb[0].w:null,usd:wb.reduce((a,b)=>a+b.usd,0)}}
+function rugRisk(c){return c.liq<8000||c.ageH<0.2||(c.buys1h+c.sells1h>40&&c.sells1h>c.buys1h*2)}
+/* choose which coins to open: whale tiers first, then buy-pressure fill to reach the minimum of 5 */
+function plan(coins,st,now){
+ const held=new Set(st.pos.map(p=>p.mint));let slots=CFG.max-st.pos.length;
+ const out=[];const afford=Math.floor(st.cash/(CFG.slot+CFG.fee));slots=Math.min(slots,afford);
+ const ok=coins.filter(c=>!held.has(c.mint)&&+c.px>0&&!rugRisk(c));
+ const ranked=ok.map(c=>({c,s:score(c,now)})).sort((a,b)=>b.s.tier-a.s.tier||b.s.usd-a.s.usd);
+ for(const r of ranked){if(out.length>=slots)break;if(r.s.tier>=1&&(st.pos.length+out.length<CFG.max))out.push({c:r.c,whale:r.s.whale,src:r.s.tier===2?'2+ whales':'whale'})}
+ const need=Math.max(0,CFG.min-st.pos.length-out.length);
+ if(need>0){const rest=ranked.filter(r=>r.s.tier===0).sort((a,b)=>(b.c.buys1h-b.c.sells1h)-(a.c.buys1h-a.c.sells1h));
+  for(const r of rest){if(out.length>=Math.min(slots,CFG.min-st.pos.length))break;if(r.c.buys1h>r.c.sells1h*1.2)out.push({c:r.c,whale:null,src:'buy pressure'})}}
+ return out}
+function openPos(c,whale,src){
+ const id='p'+(SEQ++);
+ emit({k:'open',id,mint:c.mint,pair:c.pair,sym:c.sym,px:+c.px,liq:c.liq,whale,src});refold();return id}
+function closePos(id,px,why){emit({k:'close',id,px,why});refold()}
+const NOTED=new Set();
+function applyExits(now){
+ let n=0;
+ for(const p of ST.pos.slice()){const c=COINS.get(p.mint);if(!c)continue;
+  const d=exitDecision(p,c,WSOLD.get(p.mint+'|'+p.whale));
+  if(d.sell){closePos(p.id,+c.px,d.why);n++}
+  else if(d.note&&!NOTED.has(p.id)){NOTED.add(p.id);emit({k:'note',id:p.id,text:d.note})}}
+ return n}
+
+/* ---------- data ---------- */
+async function rpc(method,params){
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
+ try{const r=await fetch('https://api.mainnet-beta.solana.com',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+  const j=await r.json();if(j.error)throw new Error(j.error.message);rpcOk=true;return j.result}
+ catch(e){rpcOk=false;throw e}finally{clearTimeout(to)}}
+async function getJson(u){const r=await fetch(u);return r.json()}
+function mkCoin(p){const h=(p.txns||{}).h1||{};return{mint:p.baseToken.address,sym:p.baseToken.symbol||'?',name:p.baseToken.name||'',px:p.priceUsd||'0',liq:(p.liquidity||{}).usd||0,vol1:(p.volume||{}).h1||0,buys1h:h.buys||0,sells1h:h.sells||0,ageH:(Date.now()-(p.pairCreatedAt||Date.now()))/36e5,pair:p.pairAddress}}
+async function fetchCoins(){
+ const [a,b]=await Promise.all([getJson('https://api.dexscreener.com/token-profiles/latest/v1').catch(()=>[]),getJson('https://api.dexscreener.com/token-boosts/latest/v1').catch(()=>[])]);
+ const addrs=[...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])].filter(x=>x.chainId==='solana').map(x=>x.tokenAddress))].slice(0,30);
+ if(!addrs.length)return[];
+ const j=await getJson('https://api.dexscreener.com/latest/dex/tokens/'+addrs.join(','));
+ const best=new Map();(j.pairs||[]).forEach(p=>{if(p.chainId!=='solana'||!p.baseToken)return;const cur=best.get(p.baseToken.address);if(!cur||((p.liquidity||{}).usd||0)>((cur.liquidity||{}).usd||0))best.set(p.baseToken.address,p)});
+ return[...best.values()].map(mkCoin)}
+/* read recent txs of a pair, record whale buys and wallet sells (balance deltas per owner) */
+async function trail(c,n){
+ if(rpcOk===false)return;
+ try{const sg=await rpc('getSignaturesForAddress',[c.pair,{limit:n||10}]);
+  for(const s of (sg||[]).slice(0,5)){
+   const t=await rpc('getTransaction',[s.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}]);
+   const m=t&&t.meta;if(!m||m.err)continue;const pre=m.preTokenBalances||[],post=m.postTokenBalances||[];
+   const ts=(t.blockTime||Date.now()/1000)*1000;
+   const owners=new Set([...pre,...post].filter(x=>x.mint===c.mint).map(x=>x.owner));
+   owners.forEach(o=>{const a=pre.filter(x=>x.mint===c.mint&&x.owner===o).reduce((z,x)=>z+((x.uiTokenAmount||{}).uiAmount||0),0);
+    const b=post.filter(x=>x.mint===c.mint&&x.owner===o).reduce((z,x)=>z+((x.uiTokenAmount||{}).uiAmount||0),0);const d=b-a,usd=Math.abs(d)*(+c.px);
+    if(usd<CFG.whaleUsd||!o)return;
+    if(d>0){const arr=WSEEN.get(c.mint)||[];if(!arr.some(x=>x.w===o&&Math.abs(x.t-ts)<2000)){arr.push({w:o,usd,t:ts});WSEEN.set(c.mint,arr.slice(-20))}}
+    else if(d<0){const k=c.mint+'|'+o;if(!WSOLD.has(k)||WSOLD.get(k)<ts)WSOLD.set(k,ts)}})}
+ }catch(e){}}
+async function scan(){
+ if(scanning)return;scanning=true;$('#stat').textContent='scanning…';
+ try{
+  const list=(await fetchCoins()).filter(c=>c.liq>=8000&&c.ageH<72);
+  list.forEach(c=>COINS.set(c.mint,c));
+  const top=[...list].sort((a,b)=>(b.buys1h-b.sells1h)-(a.buys1h-a.sells1h)).slice(0,5);
+  const heldC=ST.pos.filter(p=>p.whale).map(p=>COINS.get(p.mint)).filter(Boolean).slice(0,3);
+  for(const c of [...top,...heldC])await trail(c,10);
+  if(rpcOk===false){list.forEach(c=>{if(c.vol1>=40000&&c.buys1h>c.sells1h*1.5){const arr=WSEEN.get(c.mint)||[];if(!arr.some(x=>x.w==='proxy')){arr.push({w:'proxy',usd:c.vol1/4,t:Date.now()});WSEEN.set(c.mint,arr)}}})}
+  const n=applyExits(Date.now());const picks=plan(list,ST,Date.now());
+  picks.forEach(x=>openPos(x.c,x.whale,x.src));
+  $('#stat').textContent=(rpcOk===false?'RPC down, proxy signals · ':'live whale trail · ')+list.length+' coins · +'+picks.length+' opened'+(n?' · '+n+' closed':'');
+ }catch(e){$('#stat').textContent='scan failed, retrying'}
+ scanning=false;draw()}
+
+/* ---------- views ---------- */
+function posCard(p){const c=COINS.get(p.mint)||p,ch=(p.last/p.entry-1)*100,prog=Math.max(0,Math.min(100,(p.last/p.entry-1)/(CFG.tp-1)*100));
+ return '<div class="card" data-open="'+esc(p.mint)+'"><div class="row"><div><span class="sym">'+esc(p.sym)+'</span>'+(p.whale?'<span class="pill w">'+(p.whale==='proxy'?'volume proxy':'whale '+esc(p.whale.slice(0,4)))+'</span>':'<span class="pill l">fill</span>')+'</div><b class="'+(ch>=0?'up':'dn')+'">'+(ch>=0?'+':'')+ch.toFixed(1)+'%</b></div>'
+ +'<div class="row dim"><span>in '+mp(p.entry)+' · now '+mp(p.last)+'</span><span>'+ago(p.t)+'</span></div><div class="meter"><i style="width:'+prog+'%"></i></div>'
+ +'<div style="margin-top:7px">'+links(c)+'</div></div>'}
+function draw(){
+ refold();$('#hEq').textContent=m$(ST.equity);$('#hCash').textContent=m$(ST.cash);$('#hOpen').textContent=ST.pos.length+'/'+CFG.max;
+ let h='';
+ if(tab==='desk'){h+=ST.pos.length?ST.pos.map(posCard).join(''):'<div class="card dim">No positions yet. First scan runs a moment after opening; the desk keeps at least 5 open.</div>';
+  h+='<div class="card dim">Rules: $110 book · $10 per coin · $0.70 fee per round trip · whale-led entries · exit on whale profit-sell or 1.5x · rug guard first. Paper only; the desk trades only while this page is open.</div>'}
+ else if(tab==='coins'){const l=[...COINS.values()].sort((a,b)=>(b.buys1h-b.sells1h)-(a.buys1h-a.sells1h)).slice(0,25);
+  h+=l.length?l.map(c=>{const s=score(c,Date.now());return '<div class="card" data-open="'+esc(c.mint)+'"><div class="row"><span class="sym">'+esc(c.sym)+(s.tier?'<span class="pill w">'+s.tier+' whale'+(s.tier>1?'s':'')+'</span>':'')+(rugRisk(c)?'<span class="pill x">rug risk</span>':'')+'</span><b>'+mp(c.px)+'</b></div><div class="dim">liq '+m$(c.liq)+' · 1h '+c.buys1h+'/'+c.sells1h+'</div><div style="margin-top:6px">'+links(c)+'</div></div>'}).join(''):'<div class="card dim">Waiting for the first scan.</div>'}
+ else if(tab==='whales'){const w=Object.entries(ST.whales);const seen=[...WSEEN.entries()].flatMap(([m,a])=>a.map(x=>({m,...x}))).sort((a,b)=>b.t-a.t).slice(0,15);
+  h+='<div class="card"><b>Followed wallets</b>'+(w.length?w.map(([a,v])=>'<div class="row ev"><span>'+esc(a.slice(0,8))+'…</span><span>'+v.calls+' calls · '+v.won+' won'+(v.open?' · in trade':'')+'</span></div>').join(''):'<div class="dim">none yet</div>')+'</div>'
+  +'<div class="card"><b>Recent whale buys seen</b>'+(seen.length?seen.map(x=>'<div class="ev">'+esc(String(x.w).slice(0,8))+'… '+m$(x.usd)+' · '+ago(x.t)+' ago</div>').join(''):'<div class="dim">none seen yet</div>')+'</div>'}
+ else{h+='<div class="card"><div class="row"><b>Ledger</b><span><button class="o" id="bT">self-tests</button> <button class="o" id="bR">reset</button></span></div><div class="dim">fees paid '+m$(ST.fees)+' · '+EV.length+' events · '+ST.closed.length+' closed</div><div id="tout"></div></div>'
+  +ST.closed.slice(0,30).map(x=>'<div class="card" data-open="'+esc(x.mint)+'"><div class="row"><span class="sym">'+esc(x.sym)+'</span><b class="'+(x.pnl>=0?'up':'dn')+'">'+(x.pnl>=0?'+':'')+x.pnl.toFixed(2)+'</b></div><div class="dim">'+esc(x.why)+' · '+ago(x.t)+' ago</div></div>').join('')}
+ $('#main').innerHTML=h;
+ const bt=$('#bT');if(bt)bt.onclick=()=>{$('#tout').textContent=tests()};const br=$('#bR');if(br)br.onclick=()=>{if(confirm('Reset ledger to $110?')){emit({k:'reset'});refold();draw()}};
+ document.querySelectorAll('[data-open]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('a'))return;openSheet(e.dataset.open)})}
+function sheetHTML(m){
+ const p=ST.pos.find(x=>x.mint===m),z=ST.closed.find(x=>x.mint===m),c=COINS.get(m)||p||z||{mint:m,sym:'?'};
+ const kv=(k,v)=>'<div><small>'+k+'</small>'+v+'</div>';let h='<div class="row"><b style="font-size:18px">'+esc(c.sym)+'</b><button class="o" id="sx">close</button></div><div style="margin:6px 0">'+links(c)+'</div><div class="dim" style="word-break:break-all">'+esc(m)+'</div><div class="kv">';
+ const l=COINS.get(m);if(l)h+=kv('price',mp(l.px))+kv('liquidity',m$(l.liq))+kv('1h volume',m$(l.vol1))+kv('1h buys/sells',l.buys1h+' / '+l.sells1h)+kv('age',l.ageH.toFixed(1)+'h')+kv('rug risk',rugRisk(l)?'<span class="dn">flagged</span>':'<span class="up">clear</span>');
+ if(p){const ch=(p.last/p.entry-1)*100;h+=kv('entry',mp(p.entry))+kv('p&l',(ch>=0?'+':'')+ch.toFixed(1)+'%')+kv('1.5x target',mp(p.entry*CFG.tp))+kv('rug-guard liq',m$(p.liq0*(1-CFG.rugLiq)))+kv('entered via',p.whale?esc(p.whale.slice(0,8))+'…':'buy-pressure fill')+kv('held',ago(p.t))}
+ else if(z)h+=kv('closed',esc(z.why))+kv('net',(z.pnl>=0?'+':'')+z.pnl.toFixed(2))+kv('when',ago(z.t)+' ago');
+ h+='</div>';const wb=WSEEN.get(m)||[];if(wb.length)h+='<div class="dim">whale buys</div>'+wb.slice(-5).map(b=>'<div class="ev">'+esc(String(b.w).slice(0,10))+'… '+m$(b.usd)+' · '+ago(b.t)+' ago</div>').join('');
+ if(p)h+='<div style="margin-top:10px"><button class="b" id="sn">sell now</button></div>';return h}
+function openSheet(m){$('#sp').innerHTML=sheetHTML(m);$('#sheet').classList.add('show');$('#sx').onclick=closeSheet;const sn=$('#sn');if(sn)sn.onclick=()=>{const p=ST.pos.find(x=>x.mint===m),c=COINS.get(m);if(p)closePos(p.id,c?+c.px:p.last,'manual');closeSheet();draw()}}
+function closeSheet(){$('#sheet').classList.remove('show')}
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));draw()};
+
+/* ---------- self-tests ---------- */
+function tests(){
+ const out=[],T=(n,f)=>{try{const r=f();out.push([r===true,n+(r===true?'':' -> '+r)])}catch(e){out.push([false,n+' threw '+e.message])}};
+ const o=(id,mint,px,extra)=>Object.assign({k:'open',id,mint,sym:mint,px,liq:20000,pair:'P'+mint,t:1},extra||{});
+ const mk=(m,x)=>Object.assign({mint:m,sym:m,px:'1',liq:20000,vol1:5000,buys1h:80,sells1h:20,ageH:3,pair:'P'+m},x||{});
+ T('fold: open then flat close costs exactly $0.70',()=>{const s=fold([o('a','A',1),{k:'close',id:'a',px:1,why:'t',t:2}]);return Math.abs(s.cash-109.3)<1e-9&&Math.abs(s.fees-0.7)<1e-9||s.cash});
+ T('fold: open costs $10.35 and holds a position',()=>{const s=fold([o('a','A',1)]);return Math.abs(s.cash-99.65)<1e-9&&s.pos.length===1||s.cash});
+ T('fold: 1.5x close nets +$4.30',()=>{const s=fold([o('a','A',1),{k:'close',id:'a',px:1.5,why:'t',t:2}]);return Math.abs(s.closed[0].pnl-4.3)<1e-9||s.closed[0].pnl});
+ T('fold is pure: same log gives same state',()=>{const l=[o('a','A',1),o('b','B',2)];return JSON.stringify(fold(l))===JSON.stringify(fold(l))});
+ T('whale win-rate comes from closed whale trades',()=>{const s=fold([o('a','A',1,{whale:'W'}),{k:'close',id:'a',px:2,why:'t',t:2}]);return s.whales.W.calls===1&&s.whales.W.won===1||JSON.stringify(s.whales)});
+ T('1.5x exits',()=>exitDecision({entry:1,liq0:20000},mk('A',{px:'1.5'}),0).sell||'no');
+ T('1.3x holds',()=>!exitDecision({entry:1,liq0:20000},mk('A',{px:'1.3'}),0).sell||'sold');
+ T('whale sold in profit: follow',()=>exitDecision({entry:1,liq0:20000,whale:'W',t:5},mk('A',{px:'1.2'}),9).sell||'held');
+ T('whale sold at a loss: never follow',()=>{const d=exitDecision({entry:1,liq0:20000,whale:'W',t:5},mk('A',{px:'0.9'}),9);return !d.sell&&!!d.note||JSON.stringify(d)});
+ T('whale sell BEFORE our entry is ignored',()=>!exitDecision({entry:1,liq0:20000,whale:'W',t:50},mk('A',{px:'1.2'}),9).sell||'followed old sell');
+ T('rug guard: liquidity pull',()=>exitDecision({entry:1,liq0:20000},mk('A',{px:'1',liq:6000}),0).why.indexOf('rug')>=0||'no');
+ T('rug guard: dump with no buyers',()=>exitDecision({entry:1,liq0:20000},mk('A',{px:'0.5',buys1h:0,sells1h:20}),0).why.indexOf('rug')>=0||'no');
+ T('rug risk flags thin liquidity and sell floods',()=>rugRisk(mk('A',{liq:3000}))&&rugRisk(mk('B',{buys1h:5,sells1h:60}))&&!rugRisk(mk('C'))||'bad');
+ T('plan fills up to the minimum of 5 from buy pressure',()=>{const l=[];for(let i=0;i<8;i++)l.push(mk('F'+i,{buys1h:100,sells1h:10}));return plan(l,fold([]),Date.now()).length===5||plan(l,fold([]),Date.now()).length});
+ T('plan never exceeds max 10',()=>{const l=[];for(let i=0;i<20;i++)l.push(mk('G'+i,{buys1h:100,sells1h:10}));const s=fold([]);s.cash=9999;return plan(l,s,Date.now()).length<=10||'over'});
+ T('plan skips rug-risk coins',()=>{const l=[mk('R1',{liq:2000}),mk('R2',{buys1h:3,sells1h:90})];return plan(l,fold([]),Date.now()).length===0||'took rugs'});
+ T('links point at DexScreener and GMGN',()=>{const h=links({mint:'MM',pair:'PP'});return h.indexOf('dexscreener.com/solana/PP')>=0&&h.indexOf('gmgn.ai/sol/token/MM')>=0||h});
+ T('tapping a position card opens the sheet',()=>{const kp=EV.slice(),kc=COINS.get('ZZ');EV=[o('z1','ZZ',1)];COINS.set('ZZ',mk('ZZ'));tab='desk';draw();const c=document.querySelector('[data-open="ZZ"]');if(!c)return 'no card';c.click();const ok=$('#sheet').classList.contains('show')&&$('#sp').innerHTML.indexOf('1.5x target')>=0;closeSheet();EV=kp;kc?COINS.set('ZZ',kc):COINS.delete('ZZ');draw();return ok||'sheet bad'});
+ T('esc neutralises markup',()=>esc('<i>"x"</i>')==='&lt;i&gt;&quot;x&quot;&lt;/i&gt;'||'esc');
+ const p=out.filter(x=>x[0]).length;return p+'/'+out.length+(p<out.length?'\n'+out.filter(x=>!x[0]).map(x=>x[1]).join('\n'):'')}
+
+/* ---------- boot ---------- */
+draw();setTimeout(scan,1500);setInterval(scan,CFG.scanMs);
+setInterval(()=>{if(ST.pos.length&&applyExits(Date.now()))draw();else draw()},CFG.pollMs);
+</script></body></html>
