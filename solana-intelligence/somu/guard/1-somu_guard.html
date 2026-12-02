@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SOMU Guard | live distance to the rug guard on every position</title>
+<style>
+:root{--pitch:#0a0a1a;--pitch2:#12122c;--line:#30306a;--ink:#eaeafc;--dim:#a6a6d1;--gold:#818cf8;--g:#6ee7b7;--r:#fb7185;--card:#151530;--real:#6ee7b7;--sim:#fcd34d}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--pitch);color:var(--ink);font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding-bottom:70px;
+ background-image:repeating-linear-gradient(90deg,#c8e64d08 0 40px,#00000000 40px 80px),repeating-linear-gradient(0deg,#c8e64d08 0 40px,#00000000 40px 80px)}
+header{padding:10px 12px;background:var(--card);border-bottom:2px solid var(--line);display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:4}
+header h1{font-size:16px;font-weight:900;letter-spacing:1px;flex:1}header h1 span{color:var(--gold)}
+#eq{font-weight:900;font-size:16px}
+.src{padding:5px 12px;font-size:11px;color:var(--dim);border-bottom:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.src b{padding:0 6px;border-radius:4px;color:#04210f}.src b.r{background:var(--real)}.src b.s{background:var(--sim)}
+#stat{padding:4px 12px;font-size:11px;color:var(--dim)}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 12px}
+.tbar{position:relative;height:22px;margin:2px 12px 8px;background:var(--pitch2);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.tbar i{position:absolute;inset:0;background:linear-gradient(90deg,#1d4e79,#2f7fc4);display:block}
+.tbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:var(--ink);text-shadow:0 1px 2px #000}
+.k{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 7px}
+.k small{display:block;font-size:9.5px;text-transform:uppercase;color:var(--dim);letter-spacing:.5px}.k b{font-size:14px}
+.up{color:var(--g)}.dn{color:var(--r)}
+svg.curve{display:block;width:calc(100% - 24px);height:46px;margin:0 12px 6px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+h2.sec{padding:8px 12px 4px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold)}
+.row{margin:0 12px 6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 9px;display:flex;gap:8px;align-items:center}
+.row .rk{width:22px;text-align:center;font-weight:900;color:var(--gold)}
+.row .mid{flex:1;min-width:0}
+.row .mid b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .mid small{color:var(--dim);font-size:11.5px}
+.row .rt{text-align:right;font-weight:900}
+.row .rt small{display:block;font-weight:400;color:var(--dim);font-size:10.5px}
+.chip{display:inline-block;border-radius:999px;padding:0 7px;font-size:10px;font-weight:800;margin-right:4px;color:#04210f}
+.chip.P{background:var(--g)}.chip.T{background:var(--gold)}.chip.U{background:#8aa89b}.chip.B{background:var(--r)}
+.dots i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:2px}.dots i.w{background:var(--g)}.dots i.l{background:var(--r)}
+.lk,.bt{display:inline-block;margin:4px 5px 0 0;padding:3px 8px;border-radius:7px;border:1px solid var(--gold);color:var(--gold);background:none;font:700 11px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.bt.red{border-color:var(--r);color:var(--r)}.bt.fill{background:var(--gold);color:#2b2100}
+.note{margin:8px 12px;padding:9px;border:1px dashed var(--line);border-radius:8px;color:var(--dim);font-size:12.5px}
+input{width:100%;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px;font:13px monospace;margin:6px 0}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);display:flex;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;border:0;border-radius:8px;background:transparent;color:var(--dim);font:800 12px system-ui,sans-serif;padding:9px 0}
+nav button.on{background:var(--gold);color:#1c2604}
+dialog{border:2px solid var(--line);border-radius:16px 16px 0 0;background:var(--pitch2);color:var(--ink);width:100%;max-width:520px;margin:auto auto 0;padding:14px;max-height:88vh;overflow:auto}
+dialog::backdrop{background:#000a}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}td,th{padding:4px 3px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--dim);font-weight:600}
+</style></head><body>
+<header><h1>SOMU <span>GUARD</span></h1><span id="eq">$110.00</span></header>
+<div class="src"><span><b class="r">REAL</b> DexScreener + Solana RPC wallet data</span><span><b class="s">SIM</b> paper fills, no real trades</span></div>
+<div id="stat">booting…</div>
+<main id="main"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+/* SOMU Guard. Every open position shows its live distance to JK's rug guard: the pool's liquidity drift since entry, red when within a quarter of the 40% trigger. Early warning as information only; the guard itself fires exactly as the rule says. SOMU Trail. After every exit the desk keeps watching the coin's real price for 6 hours and shows, by exit reason, what the rule left on the table or what it saved us from. Exit-quality measurement on real prices, no new rules. SOMU Watch. Whale bag watch (REAL, on-chain): for every wallet-led position the desk re-reads the entered whale's own token account and shows whether that whale is adding, holding, trimming or out. Information only: exits stay rug guard, 1.5x TP, whale profit-exit, exactly JK's rule. SOMU Pressure. Live 5-minute buy/sell flow (REAL DexScreener txns) on every held coin, shown as information, never as an exit rule. Wallet scores decay: every cycle re-scans up to 2 stale wallets (30+ min old), whales we currently follow first, so the league tracks what wallets do NOW. Closed-trade analytics: net P&L by exit reason and by entry source, so the rule set is judged on evidence. Honest profit math: every position carries its fee-adjusted break-even price (+7% at $10 size), and vertical 5-minute candles wait a cycle instead of being chased. Plus a live feed of real on-chain buys by tracked wallets, graded by each wallet's bar check. Wallet-quality depth: every wallet is opened trade by trade and measured against JK's bar (3+ closed rounds, 60%+ wins, positive copy backtest). Entries prefer REAL momentum (DexScreener m5/h1) inside each wallet tier. REAL: swaps and wallet histories parsed from Solana RPC transactions, prices from DexScreener.
+   SIMULATED: the $110 paper book (fills at DexScreener price, no slippage, no real orders). Nothing here signs or sends a transaction. */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>(n<0?'-':'')+'$'+Math.abs(n).toFixed(2);
+const px=n=>{n=+n;return n<0.01?'$'+n.toPrecision(3):usd(n)};
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000);return s<60?Math.floor(s)+'s':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d'};
+const short=a=>a.slice(0,4)+'…'+a.slice(-4);
+const R={book:110,target:150,slot:10,fee:0.35,min:5,max:10,tp:1.5,whaleUsd:5,liqDrop:0.4,dumpPx:0.4,minLiq:8000,provenMin:3,provenWin:0.6,benchAfter:2};
+const dsU=c=>'https://dexscreener.com/solana/'+encodeURIComponent(c.pair||c.mint);
+const gmU=c=>'https://gmgn.ai/sol/token/'+encodeURIComponent(c.mint);
+const links=c=>'<a class="lk" target="_blank" rel="noopener" href="'+esc(dsU(c))+'">DexScreener</a><a class="lk" target="_blank" rel="noopener" href="'+esc(gmU(c))+'">GMGN</a>';
+/* ---------- REAL wallet parsing ---------- */
+const WSOL='So11111111111111111111111111111111111111112';
+const STABLE=new Set([WSOL,'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v','Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
+function parseTx(tx,wallet){
+ if(!tx||!tx.meta||tx.meta.err)return null;
+ const m=tx.meta,keys=(tx.transaction.message.accountKeys||[]).map(k=>typeof k==='string'?k:k.pubkey),i=keys.indexOf(wallet);
+ let sol=i>=0?(m.postBalances[i]-m.preBalances[i])/1e9:0;
+ if(i===0)sol+=(m.fee||0)/1e9;
+ const tok={};
+ const add=(arr,sign)=>(arr||[]).forEach(b=>{if(b.owner!==wallet)return;const a=(b.uiTokenAmount&&b.uiTokenAmount.uiAmount)||0;tok[b.mint]=(tok[b.mint]||0)+sign*a});
+ add(m.postTokenBalances,1);add(m.preTokenBalances,-1);
+ if(tok[WSOL])sol+=tok[WSOL];
+ delete tok[WSOL];
+ return{sol,tok,t:(tx.blockTime||0)*1000,sig:(tx.transaction.signatures||[])[0]}}
+function toSwaps(parsed){
+ const out=[];
+ parsed.forEach(p=>{if(!p)return;Object.keys(p.tok).forEach(mint=>{if(STABLE.has(mint))return;const d=p.tok[mint];if(Math.abs(d)<1e-9)return;
+  if(d>0&&p.sol<-0.001)out.push({mint,side:'buy',sol:-p.sol,tok:d,t:p.t});
+  else if(d<0&&p.sol>0.001)out.push({mint,side:'sell',sol:p.sol,tok:-d,t:p.t})})});
+ return out}
+function mintBook(swaps){
+ const b={};
+ swaps.forEach(s=>{const x=b[s.mint]||(b[s.mint]={mint:s.mint,in:0,out:0,tokIn:0,tokOut:0,first:s.t,last:s.t});
+  if(s.side==='buy'){x.in+=s.sol;x.tokIn+=s.tok}else{x.out+=s.sol;x.tokOut+=s.tok}
+  x.first=Math.min(x.first,s.t);x.last=Math.max(x.last,s.t)});
+ return Object.values(b)}
+const closedMints=book=>book.filter(x=>x.in>0&&x.out>0&&x.tokOut>=0.8*x.tokIn).map(x=>({...x,mult:x.out/x.in}));
+/* copy backtest at $10/trade: win exits at min(mult,1.5x) minus $0.70. A loss is charged the 40% rug stop ($4) plus $0.70: stated estimate, because we hold through whale loss exits. */
+const copyPnl=mult=>mult>1?R.slot*(Math.min(mult,R.tp)-1)-0.70:-(R.slot*R.dumpPx)-0.70;
+function scoreWallet(swaps){
+ const cl=closedMints(mintBook(swaps)).sort((a,b)=>b.last-a.last);
+ const wins=cl.filter(x=>x.mult>1).length,ms=cl.map(x=>x.mult).sort((a,b)=>a-b);
+ const bt=cl.reduce((a,x)=>a+copyPnl(x.mult),0);
+ return{act:swaps.reduce((m,x)=>Math.max(m,x.t||0),0),closed:cl.length,wins,winRate:cl.length?wins/cl.length:0,median:ms.length?ms[Math.floor(ms.length/2)]:0,netSol:cl.reduce((a,x)=>a+x.out-x.in,0),backtest:bt,
+  proven:cl.length>=R.provenMin&&wins/cl.length>=R.provenWin&&bt>0,trades:cl.slice(0,8).map(x=>({mint:x.mint,in:x.in,out:x.out,mult:x.mult,last:x.last,hold:x.last-x.first}))}}
+function barCheck(s){return s?[['3+ closed rounds',s.closed>=R.provenMin],['60%+ win rate',s.winRate>=R.provenWin],['positive copy backtest',s.backtest>0]]:[]}
+function churnFlag(tr){if(!tr||tr.length<5)return false;const hs=tr.map(x=>x.hold||0).sort((a,b)=>a-b);return hs[Math.floor(hs.length/2)]<60000}
+/* wallet status: BENCHED beats everything (live follow losses), then PROVEN / TESTING / UNSCORED */
+const ACT_MAX=72*3600e3,SOL_MIN=0.02;
+/* quality filters: a PROVEN wallet must be active in the last 72h and still hold SOL (empty wallets are swept or burner, unfollowable). Unknown values (old snapshot) do not demote. */
+const isDormant=(w,now)=>!!(w&&w.score&&w.score.act&&now-w.score.act>ACT_MAX);
+const isSwept=w=>!!(w&&typeof w.sol==='number'&&w.sol<SOL_MIN);
+function status(w){
+ if(!w)return'U';
+ if(w.live&&w.live.calls>=R.benchAfter&&w.live.net<0)return'B';
+ if(w.weak)return'B';
+ if(!w.score)return'U';
+ return w.score.proven&&!isDormant(w,Date.now())&&!isSwept(w)?'P':'T'}
+const STAT={P:'PROVEN',T:'TESTING',U:'UNSCORED',B:'BENCHED'};
+/* ---------- SIMULATED paper book ---------- */
+const newBook=()=>({cash:R.book,fees:0,pos:[],done:[]});
+const worth=p=>R.slot*p.last/p.entry;
+const equity=b=>b.cash+b.pos.reduce((a,p)=>a+worth(p),0);
+const risky=c=>c.liq<R.minLiq||c.ageH<0.2||(c.b+c.s>40&&c.s>c.b*2);
+/* anti-spike guard (profit logic): a coin already up >30% in 5 minutes is a chase entry; it stays a candidate for the next cycle instead. */
+const tooHot=c=>typeof c.m5==="number"&&c.m5>30;
+/* 5-minute flow (REAL DexScreener txns): information only, never an exit rule. JK's exits stay: rug guard, 1.5x TP, followed-whale profit exit. */
+const TRAIL_MS=21600000;
+function updateTrails(trail,mkt,now){let n=0;for(const tr of trail){if(now-tr.t>TRAIL_MS)continue;const c=mkt.get(tr.mint);if(!c||!c.px)continue;tr.last=c.px;tr.max=Math.max(tr.max==null?tr.px0:tr.max,c.px);tr.min=Math.min(tr.min==null?tr.px0:tr.min,c.px);tr.chk=now;n++}return n}
+function trailStats(trail,now){const g={};trail.filter(tr=>tr.chk&&now-tr.t<86400000).forEach(tr=>{const o=g[tr.why]||(g[tr.why]={n:0,after:[],peak:[]});o.n++;o.after.push(tr.last/tr.px0-1);o.peak.push(tr.max/tr.px0-1)});
+ const med=a=>a.slice().sort((x,y)=>x-y)[Math.floor((a.length-1)/2)];
+ return Object.keys(g).map(why=>({why,n:g[why].n,medAfter:med(g[why].after),medPeak:med(g[why].peak)}))}
+const pressure=c=>{if(!c||typeof c.b5!=="number"||typeof c.s5!=="number"||c.b5+c.s5===0)return null;
+ if(c.s5>2*c.b5&&c.s5>=3)return{k:'dn',t:'sell pressure '+c.s5+':'+c.b5};
+ if(c.b5>2*c.s5&&c.b5>=3)return{k:'up',t:'buyers '+c.b5+':'+c.s5};
+ return{k:'',t:'flow '+c.b5+':'+c.s5}};
+const guardChip=(p,c)=>{if(!p||!c||!p.liq0||!c.liq)return null;
+ const drop=1-c.liq/p.liq0;
+ if(drop/R.liqDrop>=0.75)return{k:'dn',t:'pool -'+Math.round(drop*100)+'%, near rug guard'};
+ if(drop>0.005)return{k:'',t:'pool -'+Math.round(drop*100)+'%'};
+ if(drop<-0.005)return{k:'up',t:'pool +'+Math.round(-drop*100)+'%'};
+ return{k:'',t:'pool steady'}};
+const bagChip=p=>{if(!p.whale)return null;if(p.wBal==null||p.wBal0==null)return{k:'',t:'whale bag measuring'};
+ if(p.wBal0<=0)return null;
+ if(p.wBal<=p.wBal0*0.02)return{k:'dn',t:'whale bag empty'};
+ const d=p.wBal/p.wBal0-1;
+ if(d<=-0.5)return{k:'dn',t:'whale dumping '+Math.round(d*100)+'%'};
+ if(d<=-0.15)return{k:'dn',t:'whale trimming '+Math.round(d*100)+'%'};
+ if(d>=0.15)return{k:'up',t:'whale adding +'+Math.round(d*100)+'%'};
+ return{k:'',t:'whale holding'}};
+/* fee-adjusted break-even price: at $10 in, the round trip costs $0.70, so the sell must clear entry*1.07 to net $0. */
+const breakEven=p=>p.entry*(R.slot+2*R.fee)/R.slot;
+function buyIn(b,c,whale,src){
+ if(b.pos.length>=R.max||b.cash<R.slot+R.fee||!(c.px>0)||b.pos.some(p=>p.mint===c.mint))return false;
+ b.cash-=R.slot+R.fee;b.fees+=R.fee;
+ b.pos.push({id:Date.now()+':'+c.mint,mint:c.mint,pair:c.pair,sym:c.sym,entry:c.px,last:c.px,liq0:c.liq,t:Date.now(),whale:whale||null,src});return true}
+function sellOut(b,W,p,price,why){
+ const i=b.pos.indexOf(p);if(i<0)return null;
+ const back=R.slot*price/p.entry-R.fee,pnl=back-R.slot-R.fee;
+ b.cash+=back;b.fees+=R.fee;b.pos.splice(i,1);
+ b.done.unshift({liq0:p.liq0,sym:p.sym,mint:p.mint,pair:p.pair,why,pnl,t:Date.now(),whale:p.whale,src:p.src});
+ const w=p.whale&&W[p.whale];if(w){const l=w.live||(w.live={calls:0,won:0,net:0});l.calls++;if(pnl>0)l.won++;l.net+=pnl}
+ return pnl}
+function verdict(p,c,sells){
+ const r=c.px/p.entry;
+ if(p.liq0>0&&c.liq<=p.liq0*(1-R.liqDrop))return{sell:true,why:'rug guard: liquidity pulled'};
+ if(r<=1-R.dumpPx&&c.b===0&&c.s>0)return{sell:true,why:'rug guard: dumped with no buyers'};
+ if(r>=R.tp)return{sell:true,why:'1.5x take profit'};
+ const ws=p.whale&&sells.get(p.mint+'|'+p.whale);
+ if(ws&&ws>=p.t)return r>1?{sell:true,why:'followed wallet sold in profit'}:{sell:false,note:'wallet sold at a loss, we hold'};
+ return{sell:false}}
+function heat(buys,mint,now){const a=(buys.get(mint)||[]).filter(x=>now-x.t<1800000);return{wallets:[...new Set(a.map(x=>x.w))],usd:a.reduce((z,x)=>z+x.usd,0)}}
+const TIER={P:0,T:1,U:2};
+/* recruit: proven-wallet coins first (always), then testing/unscored wallets and buy-pressure fills ONLY to reach the 5-slot minimum. Benched wallets are never followed. */
+function recruit(b,W,buys,list,now){
+ const held=new Set(b.pos.map(p=>p.mint)),room=Math.min(R.max-b.pos.length,Math.floor(b.cash/(R.slot+R.fee)));
+ const ok=list.filter(c=>!held.has(c.mint)&&c.px>0&&!risky(c)&&!tooHot(c));
+ const opts=[];
+ ok.forEach(c=>{const h=heat(buys,c.mint,now);
+  const ws=h.wallets.filter(w=>status(W[w])!=='B').map(w=>({w,st:status(W[w]),bt:(W[w]&&W[w].score&&W[w].score.backtest)||0}));
+  if(ws.length){ws.sort((a,z)=>TIER[a.st]-TIER[z.st]||z.bt-a.bt);const top=ws[0];const cons=ws.filter(x=>x.st==='P').length;opts.push({c,whale:top.w,st:top.st,bt:top.bt,cons,usd:h.usd,src:top.st==='P'?(cons>1?cons+' proven wallets agree':'proven wallet'):top.st==='T'?'testing wallet':'unscored wallet'})}});
+ opts.sort((a,z)=>TIER[a.st]-TIER[z.st]||(z.cons||0)-(a.cons||0)||mom(z.c)-mom(a.c)||z.bt-a.bt||z.usd-a.usd);
+ const out=opts.filter(o=>o.st==='P').slice(0,room);
+ let need=Math.max(0,R.min-b.pos.length-out.length);
+ opts.filter(o=>o.st!=='P').slice(0,Math.min(need,room-out.length)).forEach(o=>out.push(o));
+ need=Math.max(0,R.min-b.pos.length-out.length);
+ if(need){const used=new Set(out.map(o=>o.c.mint));
+  ok.filter(c=>!used.has(c.mint)&&c.b>c.s*1.2).sort((a,z)=>mom(z)-mom(a)||(z.b-z.s)-(a.b-a.s)).slice(0,Math.min(need,room-out.length)).forEach(c=>out.push({c,whale:null,st:'U',src:'buy-pressure fill (no wallet)'}))}
+ return out}
+/* holder concentration (ESTIMATE): the largest token account is assumed to be the pool, so rest5 = share of supply held by the next 5 accounts */
+const concOf=(amts,supply)=>{const v=(amts||[]).map(Number).filter(x=>x>=0);if(!(supply>0)||v.length<3)return null;const p=v.map(x=>100*x/supply);return{top1:p[0],rest5:p.slice(1,6).reduce((z,x)=>z+x,0)}};
+const CONC_MAX=35;
+const concOk=x=>!!x&&x.rest5<=CONC_MAX;
+/* which wallets to watch live: proven first (best backtest), then the rest, round robin */
+const watchList=(Wm,n,turn)=>{const ks=Object.keys(Wm).filter(k=>Wm[k].score&&Wm[k].score.proven&&status(Wm[k])!=='B').sort((x,y)=>(Wm[y].score.backtest||0)-(Wm[x].score.backtest||0));if(!ks.length)return[];const out=[];for(let i=0;i<Math.min(n,ks.length);i++)out.push(ks[(turn*n+i)%ks.length]);return out};
+/* SIGNAL LEDGER (REAL prices): every wallet buy we see is logged with the coin price at that moment, then checked 30+ minutes later. It measures whether wallet signals were followed by a higher price, independent of the paper book. No fees or slippage included. */
+const SIG_AGE2=2*3600e3,SIG_AGE=30*60e3,SIG_FRESH=10*60e3,SIG_EXPIRE=6*3600e3;
+function logSignals(sigs,buys,mkt,Wm,now){let n=0;const have=new Set(sigs.map(s=>s.k));
+ buys.forEach((list,mint)=>{const c=mkt.get(mint);if(!c||!(c.px>0))return;
+  list.forEach(x=>{const k=mint+'|'+x.w;if(now-x.t>20*60e3||have.has(k))return;have.add(k);sigs.push({k,mint,sym:c.sym,w:x.w,st:status(Wm[x.w]),t:now,px0:c.px,lag:Math.max(0,now-x.t)});n++})});
+ while(sigs.length>400)sigs.shift();return n}
+function resolveSignals(sigs,mkt,now){let n=0;
+ sigs.forEach(s=>{if(s.res||now-s.t<SIG_AGE)return;const c=mkt.get(s.mint);
+  if(c&&c.px>0&&c.at&&now-c.at<SIG_FRESH){s.mult=c.px/s.px0;s.res=1;n++}else if(now-s.t>SIG_EXPIRE){s.res=2}});
+ sigs.forEach(s=>{if(s.res!==1||s.mult2||now-s.t<SIG_AGE2)return;const c=mkt.get(s.mint);if(c&&c.px>0&&c.at&&now-c.at<SIG_FRESH&&now-s.t<SIG_EXPIRE*2){s.mult2=c.px/s.px0;n++}});return n}
+const dueMints=(sigs,now)=>[...new Set(sigs.filter(s=>(!s.res&&now-s.t>=SIG_AGE)||(s.res===1&&!s.mult2&&now-s.t>=SIG_AGE2&&now-s.t<SIG_EXPIRE*2)).map(s=>s.mint))].slice(0,30);
+function sigStats(sigs){const out={},seen=new Set();['P','T','U','ALL'].forEach(k=>out[k]={n:0,res:0,up:0,med:0,m:[],r2:0,up2:0,lag:[],lagMed:0});
+ sigs.forEach(s=>{const ks=['ALL',s.st==='P'||s.st==='T'?s.st:'U'];ks.forEach(k=>{const id=k+'|'+s.mint;if(seen.has(id))return;seen.add(id);const o=out[k];o.n++;if(typeof s.lag==='number')o.lag.push(s.lag);if(s.res===1){o.res++;o.m.push(s.mult);if(s.mult>1)o.up++;if(s.mult2){o.r2++;if(s.mult2>1)o.up2++}}})});
+ Object.values(out).forEach(o=>{o.lag.sort((x,y)=>x-y);o.lagMed=o.lag.length?o.lag[Math.floor(o.lag.length/2)]:0});
+ Object.values(out).forEach(o=>{o.m.sort((x,y)=>x-y);o.med=o.m.length?o.m[Math.floor(o.m.length/2)]:0});return out}
+/* PRICE IMPACT (ESTIMATE, constant-product pool): a trade of s dollars into a pool with L dollars of liquidity moves the average fill by about s/L, costing about s*s/L per side. Shown beside the rule-based equity, never added to it. */
+const impactUsd=(s,liq)=>liq>0?s*s/liq:0;
+function slipTotal(b){let t=0,n=0;(b.done||[]).forEach(x=>{if(x.liq0>0){t+=2*impactUsd(R.slot,x.liq0);n++}});b.pos.forEach(p=>{if(p.liq0>0){t+=impactUsd(R.slot,p.liq0);n++}});return{usd:t,n}}
+/* LEDGER FEEDBACK (REAL prices): a wallet whose own signals were checked on 2+ different coins and whose median 30-minute multiple is below 0.9x is marked weak and benched like a losing follow. Marks clear when the median recovers. */
+function ledgerFeedback(sigs,Wm){const by={};
+ sigs.forEach(s=>{if(s.res!==1)return;const o=by[s.w]||(by[s.w]={coins:new Set(),m:[]});if(o.coins.has(s.mint))return;o.coins.add(s.mint);o.m.push(s.mult)});
+ let n=0;Object.keys(Wm).forEach(k=>{const o=by[k];if(o&&o.m.length>=2){const m=o.m.slice().sort((x,y)=>x-y),med=m[Math.floor(m.length/2)];if(med<0.9){if(!Wm[k].weak)n++;Wm[k].weak=1;Wm[k].weakMed=med;Wm[k].weakN=m.length;return}}if(Wm[k].weak){delete Wm[k].weak;delete Wm[k].weakMed;delete Wm[k].weakN}});return n}
+/* oldest n successful signatures of a pair (RPC returns newest first) */
+const oldestSigs=(sigs,n)=>(sigs||[]).filter(s=>!s.err).slice(-n).reverse().map(s=>s.signature);
+/* ---------- rate-limit aware RPC queue (pure helpers) ---------- */
+const BASE_GAP=70,KEY_GAP=40;
+const nextBoost=(prev,base)=>Math.min(Math.max(prev,base)*1.5,6000);
+const calmBoost=(prev,base)=>Math.max(base,prev*0.9);
+const sortQ=items=>items.slice().sort((a,b)=>b.prio-a.prio||a.n-b.n);
+const okUrl=u=>/^https:\/\/[^\s/]+\.[^\s/]+/.test(u||'');
+const hostOf=u=>{try{return new URL(u).host}catch(e){return''}};
+/* ---------- state ---------- */
+const LS='fdb_v1';
+const ctx={buys:new Map(),sells:new Map(),mkt:new Map(),seen:new Set(),solUsd:0};
+let cfg=(()=>{try{return Object.assign({rpc:''},JSON.parse(localStorage.getItem('fdb_cfg')||'{}'))}catch(e){return{rpc:''}}})();
+let S=(()=>{try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.book&&Array.isArray(j.book.pos))return Object.assign({book:newBook(),W:{},curve:[]},j)}catch(e){}return{book:newBook(),W:{},curve:[]}})();
+S.sig=Array.isArray(S.sig)?S.sig:[];
+S.trail=Array.isArray(S.trail)?S.trail:[];
+const B=()=>S.book,W=S.W;
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify({book:{...S.book,done:S.book.done.slice(0,150)},W:S.W,sig:S.sig.slice(-400),curve:S.curve.slice(-240),trail:S.trail.slice(-60)}))}catch(e){}};
+const saveCfg=()=>{try{localStorage.setItem('fdb_cfg',JSON.stringify(cfg))}catch(e){}};
+/* SEED: real wallet scores, activity and SOL balances from a scan run on 2 Dec 2026 7:30-7:36 PM IST (public RPC). Snapshot only: every seed is rescored on the viewer's device when the page opens. */
+const SEED_AT=1796220468661;
+const SEED=[["CVH3Y6rr8gk8JdTyRa7Wgpv2s39hpX22qxqUUbK1w4Kv",{"act":1796218358000,"closed":7,"wins":6,"winRate":0.8571428571428571,"median":1.4331466766846124,"netSol":1.3209139090000002,"backtest":15.52631970213788,"proven":true,"trades":[]},30,21,2.737629027],["2Ek1JDAqpraTHwSfMmGzWk9yhkaoffsAoUPxPTidapFY",{"act":1796218086000,"closed":2,"wins":2,"winRate":1,"median":1.567765306218451,"netSol":1.1988829189999999,"backtest":4.386789959021139,"proven":false,"trades":[]},10,4,null],["3kUTiZqjrDcrjmusVkeHMiUJdibQYAAGbXwLJDYK9kQr",{"act":1796220231000,"closed":1,"wins":1,"winRate":1,"median":9.614172253567475,"netSol":15.479522477,"backtest":4.3,"proven":false,"trades":[]},30,14,null],["GZGEj5yYXdPGDe2hM1oYEg9oHUh84JnmCcN8XoN1uG7s",{"act":1796217611000,"closed":1,"wins":1,"winRate":1,"median":1.6051705310272273,"netSol":0.06165677500000001,"backtest":4.3,"proven":false,"trades":[]},30,20,null],["5mVux46trUtgytLsqKtbh3NCfrXYmTWmE7iFb24o4Pxt",{"act":1796219998000,"closed":1,"wins":1,"winRate":1,"median":2.4332299952256453,"netSol":4.476727925,"backtest":4.3,"proven":false,"trades":[]},30,11,null],["5PWa4xrVzNZr7eDPKany9mwdRCNk18jw3Yp6NTDRc4tK",{"act":1796220028000,"closed":1,"wins":1,"winRate":1,"median":3.431067976992397,"netSol":4.805716058999998,"backtest":4.3,"proven":false,"trades":[]},30,14,null],["4HJmnK7Xrvmvs5ahCuzb3pneu5BziYHVzeWKwQkB3Pb2",{"act":1796219066000,"closed":1,"wins":1,"winRate":1,"median":14.81307004250088,"netSol":0.075687557,"backtest":4.3,"proven":false,"trades":[]},30,17,null],["Hdsva4c4QyDCw5rYu5odMvC5hT3czebsNGNz8appxRse",{"act":1796218337000,"closed":1,"wins":1,"winRate":1,"median":32.320297480943665,"netSol":154.943568035,"backtest":4.3,"proven":false,"trades":[]},30,11,null],["A3EkubssaFS1UP1DfYCEVsjndSZ7SYWbWTqDDUER73mv",{"act":1796220334000,"closed":1,"wins":1,"winRate":1,"median":2.0989972803558503,"netSol":7.942034592000002,"backtest":4.3,"proven":false,"trades":[]},30,17,null],["5NGdMTtqCSzGLWYztxVCidm4gp858wPc2EsGvGJFgBCK",{"act":1796219475000,"closed":1,"wins":1,"winRate":1,"median":1.3777101025132215,"netSol":3.400050480000001,"backtest":3.0771010251322144,"proven":false,"trades":[]},30,28,null],["FUgCWMm3FWiUL3zuqU2ZHt2QU7FiZ4BNTJjY8Thzceuq",{"act":1796217607000,"closed":1,"wins":1,"winRate":1,"median":1.3776924301321507,"netSol":0.04218471000000004,"backtest":3.0769243013215073,"proven":false,"trades":[]},30,18,null],["26TrDwfqh1JwbGwtdco4SAEL7MkGn7gNgriNUxWKRYUN",{"act":1796217599000,"closed":1,"wins":1,"winRate":1,"median":1.3183095583760605,"netSol":0.044373414,"backtest":2.483095583760605,"proven":false,"trades":[]},30,16,null],["3FkwGAeaP54p5UKDTfcrYdLRrFGN4dTvn9ujSYNAmFqF",{"act":1796217473000,"closed":1,"wins":1,"winRate":1,"median":1.2946778501126557,"netSol":0.03429506200000003,"backtest":2.246778501126557,"proven":false,"trades":[]},30,18,null],["3aZZZBVGa6aTaMtKvuy1cVGQKSwCNgh9Zd31RT4jPUYg",{"act":1796217382000,"closed":1,"wins":1,"winRate":1,"median":1.1790476291876018,"netSol":0.029227510999999984,"backtest":1.0904762918760176,"proven":false,"trades":[]},30,20,null],["AM3yzg4QAfATjKsJHwTCcaVByhvYc2ZgjEA35qeF2Xvs",{"act":1796220135000,"closed":1,"wins":1,"winRate":1,"median":1.1565402357508794,"netSol":1.3401374789999991,"backtest":0.8654023575087939,"proven":false,"trades":[]},30,14,null],["8kmGksQ8xU8y4zz4t7bX2fMeWZNgqMxCUB9HCYUK366q",{"act":1796219404000,"closed":1,"wins":1,"winRate":1,"median":1.0947566518971674,"netSol":0.026189907000000012,"backtest":0.24756651897167425,"proven":false,"trades":[]},4,3,null],["GG7tVrCtX3BFjx9vhqLNaUoNHoPZpRJ9b1zRjHZ1Tp4n",{"act":1796217610000,"closed":1,"wins":1,"winRate":1,"median":1.0871152153148371,"netSol":0.008710108000000008,"backtest":0.1711521531483713,"proven":false,"trades":[]},30,14,null],["BVqdij1huCPRhYcbFVo7mpJK7fHZ2Q6p1Qa4VJxqZd4e",{"act":1796220202000,"closed":0,"wins":0,"winRate":0,"median":0,"netSol":0,"backtest":0,"proven":false,"trades":[]},30,26,null],["4FHksugVPnhDyrzEqiDk6Ua5sFggKeb3NzaWEku1aGVz",{"act":1796218086000,"closed":1,"wins":1,"winRate":1,"median":1.0401295200311989,"netSol":0.1033760229999996,"backtest":-0.29870479968801145,"proven":false,"trades":[]},7,4,null],["4oFiiqHmWLdZC7qSdxPQtrNRb3rv9yeA1pkxV8GkQM5y",{"act":1796217769000,"closed":2,"wins":1,"winRate":0.5,"median":2.038481041340674,"netSol":0.7963149280000001,"backtest":-0.40000000000000036,"proven":false,"trades":[]},25,11,null],["AuAgmaivBUqNku3cPPDYfkgue2UkuWmLnBsE9LVqVSSj",{"act":1796218287000,"closed":2,"wins":1,"winRate":0.5,"median":2.2070831108496174,"netSol":1.35523924,"backtest":-0.40000000000000036,"proven":false,"trades":[]},12,6,null],["HCxNWssV2Cn8p93uS9EzUGGz7BmGMzNjnNtdCdUy1yrx",{"act":1796217414000,"closed":1,"wins":1,"winRate":1,"median":1.0217741842985155,"netSol":0.002921615999999988,"backtest":-0.48225815701484476,"proven":false,"trades":[]},30,17,null],["BZtM4SS5hQWE1gsviwUhboGjHdvLQUdzQXhWDzbLmyQn",{"act":1796218380000,"closed":2,"wins":1,"winRate":0.5,"median":1.4773837729225032,"netSol":0.12785037399999966,"backtest":-0.6261622707749677,"proven":false,"trades":[]},12,6,null],["C6dNCFFqUppyUaPiojLctSxVmjCppsjMCJ58gwfqeeeG",{"act":1796220428000,"closed":4,"wins":3,"winRate":0.75,"median":1.1589659638212926,"netSol":0.5806050309999993,"backtest":-0.9625724508903317,"proven":false,"trades":[]},30,29,null],["2wLP8oawWVEwxVZM5gdPCwRC53XTVJ8wTz2eSuo21wZZ",{"act":1796218401000,"closed":2,"wins":1,"winRate":0.5,"median":1.0766631824778654,"netSol":-0.02775457899999978,"backtest":-4.633368175221346,"proven":false,"trades":[]},10,4,null],["5X5FjmuaUQ5bHyTrUFvPE33vQtwFdLwNkHy11VLkccSB",{"act":1796217368000,"closed":1,"wins":0,"winRate":0,"median":0.9903474136393193,"netSol":-0.001134459999999976,"backtest":-4.7,"proven":false,"trades":[]},30,13,null],["D7c79w8M472jkCccxkqkqNVFurNB6ipLRUmHfANSYM7N",{"act":1796217357000,"closed":1,"wins":0,"winRate":0,"median":0.993617109756832,"netSol":-0.0006550850000000136,"backtest":-4.7,"proven":false,"trades":[]},30,16,null],["EkbdezzDfnBrJ1D79CKkGHcB4sq5FTH1XfB1dxWKmCyu",{"act":1796217458000,"closed":1,"wins":0,"winRate":0,"median":0.9976235491510302,"netSol":-0.00036695500000000214,"backtest":-4.7,"proven":false,"trades":[]},30,19,null],["5GuVjuac2KbuwHrhtQPMLHaLEySDmaAGUs1jTRboq8Ha",{"act":1796217691000,"closed":1,"wins":0,"winRate":0,"median":0.9493138695000197,"netSol":-0.007896014000000007,"backtest":-4.7,"proven":false,"trades":[]},30,17,null],["4bDvepRJjS4Mx3pwPpLeezYXjW8S4qvaRe8S9wzY5YCj",{"act":1796217667000,"closed":1,"wins":0,"winRate":0,"median":0.9277769110594607,"netSol":-0.009686575999999988,"backtest":-4.7,"proven":false,"trades":[]},30,19,null],["7EE39rUUerYvUMt1ruRW2px6s8uWuKg7qV4JzJU48pzv",{"act":1796218380000,"closed":1,"wins":0,"winRate":0,"median":0.6939536429185001,"netSol":-0.61005205,"backtest":-4.7,"proven":false,"trades":[]},5,2,null],["ShfJjcyfdyTWRBAMFHxcAcDdr3dea5goURhiCm6e2gW",{"act":1796218380000,"closed":1,"wins":0,"winRate":0,"median":0.8953389576387724,"netSol":-0.11847827699999991,"backtest":-4.7,"proven":false,"trades":[]},7,2,null],["APGda11y1Z2YuBq2Y5FnEtfTU259UBbXPQKYBX8wzKJk",{"act":1796218380000,"closed":1,"wins":0,"winRate":0,"median":0.4923149100011641,"netSol":-0.777680585,"backtest":-4.7,"proven":false,"trades":[]},8,4,null],["Fq45ER7VWKyESLMH1JP37XmLAX6pFscyr2u81sQHPovB",{"act":1796218391000,"closed":1,"wins":0,"winRate":0,"median":0.6934409992189219,"netSol":-0.929926198,"backtest":-4.7,"proven":false,"trades":[]},10,5,null],["5NRo3qrcU7N7SBcWnoCWKss3biZb7dTmp7AyKT5LzkxF",{"act":1796218380000,"closed":1,"wins":0,"winRate":0,"median":0.9097033023394219,"netSol":-0.19702910000000018,"backtest":-4.7,"proven":false,"trades":[]},7,3,null],["DfoCKfWcdJxKvGC9Rg2HW7upv1Mo4a1S91RYg4tEP2Xs",{"act":1796218380000,"closed":1,"wins":0,"winRate":0,"median":0.8557659709301269,"netSol":-0.279653567,"backtest":-4.7,"proven":false,"trades":[]},7,3,null],["CZh1KRWewRrhBwdfudaNHbsQNf1WcBR1dbaJPg1Uqtii",{"act":1796218129000,"closed":2,"wins":1,"winRate":0.5,"median":1.0511461777394986,"netSol":-1.1163671640000001,"backtest":-4.888538222605014,"proven":false,"trades":[]},12,4,null],["8QSDroRButEALeY6i5T3Y3JizBazdxW6yFH2bdSG5kSS",{"act":1796217865000,"closed":9,"wins":5,"winRate":0.5555555555555556,"median":1.033705099929394,"netSol":-0.06492702299999999,"backtest":-7.83332851529781,"proven":false,"trades":[]},30,26,null],["4ezZF9WJWogwT6gxmoBJamSQVCpdFPwfgXZx5Lrj7Ut5",{"act":1796218803000,"closed":2,"wins":0,"winRate":0,"median":0.9716880734379392,"netSol":-0.4166074379999998,"backtest":-9.4,"proven":false,"trades":[]},9,4,null],["7B27Ae7jdEua3XWikTNHnZHSAQXF8LBjC3jE8CSofKZS",{"act":1796218287000,"closed":2,"wins":0,"winRate":0,"median":0.9921682306283595,"netSol":-0.17830803000000017,"backtest":-9.4,"proven":false,"trades":[]},10,4,null],["ssssssA47RhvLY4jkMQFZBTjiSoL5gUr4b8QbnB5thY",{"act":1796220310000,"closed":4,"wins":1,"winRate":0.25,"median":0.8764672237391029,"netSol":-1.154129381999987,"backtest":-13.914763763274113,"proven":false,"trades":[]},30,17,null],["F1BLgfWL1S6oWb4eByb148RTq4dYp9o5Hna2NGSLre6",{"act":1796219869000,"closed":11,"wins":4,"winRate":0.36363636363636365,"median":0.834255782265748,"netSol":-0.13847351800000007,"backtest":-26.892112486319235,"proven":false,"trades":[]},29,23,null],["BahAiaaEv5hJDsGwc8dZwpeGQzKXCLtUjuxqWPFF1GSt",{"act":1796217976000,"closed":6,"wins":0,"winRate":0,"median":0.7388753029916986,"netSol":-0.26212184,"backtest":-28.2,"proven":false,"trades":[]},21,18,null]];
+let seeded=false;
+function applySeed(){if(seeded)return;seeded=true;SEED.forEach(r=>{if(!W[r[0]])W[r[0]]={first:SEED_AT,score:r[1],scoredAt:SEED_AT,swaps:r[3],scanned:r[2],sol:r[4],seed:1}});
+ Object.keys(W).filter(k=>W[k].seed).sort((x,y)=>(W[y].score.proven?1:0)-(W[x].score.proven?1:0)||(W[y].score.backtest||0)-(W[x].score.backtest||0)).forEach(k=>{if(!scoreQ.includes(k))scoreQ.push(k)})}
+/* ---------- RPC queue ---------- */
+const Q={relayUntil:0,bad:0,relays:0,items:[],busy:false,n:0,boost:0,pauseUntil:0,calls:0,ok:0,r429:0,fail:0};
+const baseGap=()=>cfg.rpc?KEY_GAP:BASE_GAP;
+const RELAY='https://wallet-rpc-relay.jegankumarsparks.workers.dev/';
+const endpoint=()=>cfg.rpc||(Q.relayUntil>Date.now()?RELAY:'https://solana-rpc.publicnode.com');
+const viaRelay=()=>!cfg.rpc&&Q.relayUntil>Date.now();
+function badHit(){if(cfg.rpc||viaRelay())return;Q.bad=(Q.bad||0)+1;if(Q.bad>=4){Q.relayUntil=Date.now()+300000;Q.bad=0;Q.relays=(Q.relays||0)+1}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function rq(method,params,prio){return new Promise(res=>{Q.items.push({method,params,prio:prio||1,res,tries:0,n:Q.n++});Q.items=sortQ(Q.items);
+ while(Q.items.length>140){Q.items.pop().res(null)}pump()})}
+async function pump(){
+ if(Q.busy)return;Q.busy=true;
+ while(Q.items.length){
+  const it=Q.items.shift(),wait=Q.pauseUntil-Date.now();if(wait>0)await sleep(wait);
+  Q.calls++;
+  try{
+   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+   const r=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({jsonrpc:'2.0',id:1,method:it.method,params:it.params})});
+   clearTimeout(to);
+   let j=null;if(r.status!==429){try{j=await r.json()}catch(e){}}
+   if(r.status===429||(j&&j.error&&j.error.code===429)){Q.r429++;badHit();Q.boost=nextBoost(Q.boost,baseGap());Q.pauseUntil=Date.now()+Q.boost;it.tries++;if(it.tries<4){Q.items.unshift(it)}else it.res(null);continue}
+   Q.boost=calmBoost(Q.boost,baseGap());Q.ok++;if(!viaRelay())Q.bad=0;it.res(j&&!j.error?j.result:null);
+  }catch(e){Q.fail++;badHit();it.res(null)}
+  await sleep(Math.max(baseGap(),Q.boost))}
+ Q.busy=false}
+const txOf=sig=>rq('getTransaction',[sig,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}],2);
+const jget=u=>fetch(u).then(r=>r.json());
+/* ---------- DexScreener (REAL prices) ---------- */
+const mom=c=>(c&&typeof c.h1==='number'?c.h1:0)*0.5+(c&&typeof c.m5==='number'?c.m5:0);
+const norm=p=>{const at=Date.now();const pc=p.priceChange||{};const chg=+pc.h24||0,m5=+pc.m5||0,h1=+pc.h1||0;const h=(p.txns||{}).h1||{},t5=(p.txns||{}).m5||{};return{at,chg,m5,h1,b5:t5.buys||0,s5:t5.sells||0,mint:p.baseToken.address,sym:p.baseToken.symbol||'?',px:+p.priceUsd||0,liq:(p.liquidity||{}).usd||0,vol:(p.volume||{}).h1||0,b:h.buys||0,s:h.sells||0,ageH:(Date.now()-(p.pairCreatedAt||Date.now()))/36e5,pair:p.pairAddress}};
+async function pull(){
+ const [a,b]=await Promise.all([jget('https://api.dexscreener.com/token-boosts/top/v1').catch(()=>[]),jget('https://api.dexscreener.com/token-profiles/latest/v1').catch(()=>[])]);
+ const ids=[...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])].filter(x=>x.chainId==='solana').map(x=>x.tokenAddress))].slice(0,30);
+ if(!ids.length)return[];
+ const j=await jget('https://api.dexscreener.com/latest/dex/tokens/'+ids.join(',')),best=new Map();
+ (j.pairs||[]).forEach(p=>{if(p.chainId!=='solana'||!p.baseToken)return;const o=best.get(p.baseToken.address);if(!o||((p.liquidity||{}).usd||0)>((o.liquidity||{}).usd||0))best.set(p.baseToken.address,p)});
+ return[...best.values()].map(norm)}
+async function pullSol(){try{const j=await jget('https://api.dexscreener.com/latest/dex/tokens/'+WSOL);const p=(j.pairs||[]).filter(x=>x.chainId==='solana'&&x.baseToken.address===WSOL).sort((a,b)=>((b.liquidity||{}).usd||0)-((a.liquidity||{}).usd||0))[0];if(p&&+p.priceUsd>0)ctx.solUsd=+p.priceUsd}catch(e){}}
+/* REAL wallet discovery: any swapper trading at least $5 on a hot pair becomes a candidate. Size does not make a wallet good, its scored record does. */
+function addBuy(mint,w,usdv,t){const l=ctx.buys.get(mint)||[];if(!l.some(x=>x.w===w&&Math.abs(x.t-t)<2000)){l.push({w,usd:usdv,t});ctx.buys.set(mint,l.slice(-20))}}
+const scoreQ=[];
+/* rolling re-scan (profit logic): scores older than 30 min are re-queued, wallets we currently follow first, max 2 per cycle to respect the free RPC budget. */
+function refreshStale(Wm,book,now){const held=new Set((book.pos||[]).map(p=>p.whale).filter(Boolean));
+ const cand=Object.entries(Wm).filter(([a,w])=>w.score&&now-(w.scoredAt||0)>1800000&&!scoreQ.includes(a));
+ cand.sort((x,y)=>(held.has(y[0])?1:0)-(held.has(x[0])?1:0)||(x[1].scoredAt||0)-(y[1].scoredAt||0));
+ const pick=cand.slice(0,2);pick.forEach(([a])=>scoreQ.push(a));return pick.map(([a])=>a)}
+function queueScore(w){const x=W[w]||(W[w]={first:Date.now()});if(x.score&&Date.now()-x.scoredAt<6*3600e3)return;if(!scoreQ.includes(w))scoreQ.push(w)}
+async function discover(list){
+ if(!ctx.solUsd)return 0;let found=0;
+ const hot=list.filter(c=>!risky(c)).sort((a,b)=>(b.b+b.s)-(a.b+a.s)).slice(0,5);
+ for(const c of hot){const sg=await rq('getSignaturesForAddress',[c.pair,{limit:20}],3);if(!sg)continue;
+  for(const s of sg.slice(0,14)){if(ctx.seen.has(s.signature))continue;ctx.seen.add(s.signature);
+   const t=await rq('getTransaction',[s.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}],3);if(!t||!t.transaction)continue;
+   const k=t.transaction.message.accountKeys[0],w=typeof k==='string'?k:k.pubkey;
+   toSwaps([parseTx(t,w)]).filter(x=>x.mint===c.mint).forEach(x=>{const u=x.sol*ctx.solUsd;if(u<R.whaleUsd)return;
+    if(x.side==='buy'){addBuy(c.mint,w,u,x.t);found++}else ctx.sells.set(c.mint+'|'+w,x.t);queueScore(w)})}}
+ return found}
+async function scoreOne(w){
+ const depth=cfg.rpc?60:30;
+ const ws=await rq('getSignaturesForAddress',[w,{limit:depth+8}],1);if(!ws)return false;
+ const parsed=[];for(const s of ws.slice(0,depth)){const t=await rq('getTransaction',[s.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}],1);if(t&&t.transaction)parsed.push(parseTx(t,w))}
+ const sw=toSwaps(parsed),sc=scoreWallet(sw);
+ W[w]=Object.assign(W[w]||{first:Date.now()},{seed:0,score:sc,scoredAt:Date.now(),swaps:sw.length,scanned:parsed.length});
+ if(sc.proven){const bal=await rq('getBalance',[w],1);if(bal&&typeof bal.value==='number')W[w].sol=bal.value/1e9}
+ save();return true}
+/* ON-CHAIN RUG CHECK (REAL): getTokenLargestAccounts + getTokenSupply. publicnode refuses these heavy calls, so they go to the optional RPC URL or the relay. Max 3 coins per cycle, cached 30 min. */
+const concCache=new Map();let concDone=0,concFail=0;
+async function heavy(method,params){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);try{const r=await fetch(cfg.rpc||RELAY,{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});const j=await r.json();return j&&!j.error?j.result:null}catch(e){return null}finally{clearTimeout(to)}}
+async function concCheck(list){
+ const now=Date.now(),heatN=m=>(ctx.buys.get(m)||[]).length;
+ const todo=list.filter(c=>{const x=concCache.get(c.mint);return !x||now-x.t>1800000}).sort((a,b)=>heatN(b.mint)-heatN(a.mint)||(b.b-b.s)-(a.b-a.s)).slice(0,3);
+ for(const c of todo){const [la,sp]=await Promise.all([heavy('getTokenLargestAccounts',[c.mint]),heavy('getTokenSupply',[c.mint])]);
+  const r=la&&sp?concOf(la.value.map(x=>x.uiAmount||0),+sp.value.uiAmount||0):null;
+  if(r){concCache.set(c.mint,Object.assign({t:now},r));concDone++}else concFail++}}
+/* EARLY BIRDS (REAL): coins that already ran (24h > +80%): fetch the pair's OLDEST swaps and queue those buyers for scoring */
+const earlyDone=new Set();let earlyCount=0;
+async function earlyBirds(list){
+ const top=list.filter(c=>c.chg>80&&!earlyDone.has(c.mint)).sort((a,b)=>b.chg-a.chg).slice(0,1);let n=0;
+ for(const c of top){earlyDone.add(c.mint);
+  let before,last=[];for(let pg=0;pg<4;pg++){const p={limit:1000};if(before)p.before=before;const sg=await rq('getSignaturesForAddress',[c.pair,p],2);if(!sg||!sg.length)break;last=sg;before=sg[sg.length-1].signature;if(sg.length<1000)break}
+  for(const sig of oldestSigs(last,10)){const t=await rq('getTransaction',[sig,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}],2);if(!t||!t.transaction)continue;
+   const k=t.transaction.message.accountKeys[0],w=typeof k==='string'?k:k.pubkey;
+   const sw=toSwaps([parseTx(t,w)]).filter(x=>x.mint===c.mint&&x.side==='buy');
+   if(sw.length){const x=W[w]||(W[w]={first:Date.now()});x.early=(x.early||0)+1;x.earlyOf=c.sym;queueScore(w);n++;earlyCount++}}}
+ return n}
+/* LIVE WATCH of proven wallets (REAL): newest signatures of up to 5 proven wallets per cycle; fresh buys become follow signals, coin fetched from DexScreener if not already on the board */
+let watchTurn=0,watchSeen=0;
+async function watchProven(){
+ const ws=watchList(W,5,watchTurn++);let n=0;
+ for(const w of ws){const sg=await rq('getSignaturesForAddress',[w,{limit:6}],4);if(!sg)continue;
+  for(const s of sg){if(ctx.seen.has(s.signature)||s.err)continue;ctx.seen.add(s.signature);
+   const t=await rq('getTransaction',[s.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}],4);if(!t||!t.transaction)continue;
+   const sw=toSwaps([parseTx(t,w)]);
+   for(const x of sw){if(Date.now()-x.t>3600000)continue;watchSeen++;
+    if(x.side==='sell'){ctx.sells.set(x.mint+'|'+w,x.t);continue}
+    const u=x.sol*ctx.solUsd;if(u<R.whaleUsd)continue;
+    addBuy(x.mint,w,u,x.t);n++;
+    if(!ctx.mkt.has(x.mint)){try{const j=await jget('https://api.dexscreener.com/latest/dex/tokens/'+x.mint);const best=(j.pairs||[]).filter(p=>p.chainId==='solana'&&p.baseToken&&p.baseToken.address===x.mint).sort((p,q)=>((q.liquidity||{}).usd||0)-((p.liquidity||{}).usd||0))[0];if(best){const cn=norm(best);if(cn.px>0&&cn.liq>=R.minLiq)ctx.mkt.set(x.mint,cn)}}catch(e){}}}}}
+ return n}
+let scoring=false;
+async function scoreLoop(){if(scoring)return;scoring=true;try{while(scoreQ.length){const w=scoreQ.shift();await scoreOne(w);paint()}}catch(e){}scoring=false}
+async function watchHeld(){
+ for(const p of [...B().pos].filter(x=>x.whale)){
+  const sg=await rq('getSignaturesForAddress',[p.whale,{limit:6}],5);if(!sg)continue;
+  for(const s of sg){if(ctx.seen.has(s.signature))continue;ctx.seen.add(s.signature);
+   const t=await rq('getTransaction',[s.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}],5);if(!t)continue;
+   toSwaps([parseTx(t,p.whale)]).filter(x=>x.mint===p.mint&&x.side==='sell').forEach(x=>{ctx.sells.set(p.mint+'|'+p.whale,x.t)})}}}
+/* WHALE BAG WATCH (REAL, on-chain): re-read the entered whale's token account for our held mint. Max 2 positions per cycle, 5 min cache. Info only: never an exit rule. */
+let bagN=0,trailN=0;
+async function bagWatch(){bagN=0;const now=Date.now();
+ const ps=[...B().pos].filter(p=>p.whale&&(!p.wBagAt||now-p.wBagAt>300000)).slice(0,2);
+ for(const p of ps){
+  let bal=null;const j=await rq('getTokenAccountsByOwner',[p.whale,{mint:p.mint},{encoding:'jsonParsed'}],5);
+  const read=v=>{let b=0;for(const a of v||[]){const ta=((a.account||{}).data||{}).parsed;if(ta&&ta.info&&ta.info.tokenAmount)b+=+ta.info.tokenAmount.uiAmount||0}return b};
+  if(j&&j.value)bal=read(j.value);
+  else{const h=await heavy('getTokenAccountsByOwner',[p.whale,{mint:p.mint},{encoding:'jsonParsed'}]);if(h&&h.value)bal=read(h.value)}
+  if(bal==null)continue;
+  const live=B().pos.find(x=>x.mint===p.mint&&x.whale===p.whale);if(!live)continue;
+  if(live.wBal0==null)live.wBal0=bal;
+  live.wBal=bal;live.wBagAt=now;bagN++}
+ if(bagN)save()}
+function patrol(){let n=0;
+ for(const p of [...B().pos]){const c=ctx.mkt.get(p.mint);if(!c)continue;p.last=c.px;const v=verdict(p,c,ctx.sells);
+  if(v.sell){const xp=c.px;sellOut(B(),W,p,xp,v.why);S.trail.push({mint:p.mint,sym:p.sym,px0:xp,why:v.why,t:Date.now(),max:xp,min:xp,last:xp});if(S.trail.length>60)S.trail.shift();n++}else if(v.note)p.note=v.note}
+ save();return n}
+let busy=false,lastCurve=0;
+async function cycle(){
+ if(busy)return;busy=true;setStat('scanning…');
+ try{await pullSol();const list=(await pull()).filter(c=>c.liq>=R.minLiq&&c.ageH<72&&c.px>0);list.forEach(c=>ctx.mkt.set(c.mint,c));
+  applySeed();const rs=refreshStale(W,B(),Date.now());const f=await discover(list);const wp=await watchProven();list.push(...[...ctx.buys.keys()].filter(m=>ctx.mkt.has(m)&&!list.some(c=>c.mint===m)).map(m=>ctx.mkt.get(m)));const eb=await earlyBirds(list);await concCheck(list);scoreLoop();await watchHeld();await bagWatch();
+  const nl=logSignals(S.sig,ctx.buys,ctx.mkt,W,Date.now());const due=dueMints(S.sig,Date.now());if(due.length){try{const j=await jget('https://api.dexscreener.com/latest/dex/tokens/'+due.join(','));const bestM=new Map();(j.pairs||[]).forEach(p=>{if(p.chainId!=='solana'||!p.baseToken)return;const o=bestM.get(p.baseToken.address);if(!o||((p.liquidity||{}).usd||0)>((o.liquidity||{}).usd||0))bestM.set(p.baseToken.address,p)});bestM.forEach((p,m)=>{const cn=norm(p);if(cn.px>0)ctx.mkt.set(m,Object.assign({},ctx.mkt.get(m)||{},cn))})}catch(e){}}resolveSignals(S.sig,ctx.mkt,Date.now());trailN=updateTrails(S.trail,ctx.mkt,Date.now());const wk=ledgerFeedback(S.sig,W);const closed=patrol(),picks=recruit(B(),W,ctx.buys,list.filter(c=>concOk(concCache.get(c.mint))),Date.now());picks.forEach(x=>buyIn(B(),x.c,x.whale,x.src));
+  save();paint();
+  setStat('scan: '+list.length+' coins · '+f+' wallet buys seen · '+eb+' early birds · '+concDone+' holder checks · '+wp+' live wallet buys · '+bagN+' whale bags · '+trailN+' trailed · '+scoreQ.length+' wallets queued ('+rs.length+' refresh) · +'+picks.length+' opened'+(closed?' · '+closed+' closed':'')+(Q.r429?' · RPC 429s: '+Q.r429:''));
+ }catch(e){setStat('scan failed, retrying')}
+ busy=false}
+function curveTick(){const e=equity(B());if(Date.now()-lastCurve<25000)return;lastCurve=Date.now();S.curve.push([Date.now(),+e.toFixed(2)]);if(S.curve.length>240)S.curve.shift()}
+/* ---------- UI ---------- */
+let tab='league';
+function setStat(t){const s=$('#stat');if(s)s.textContent=t}
+function curveSvg(){
+ const c=S.curve.slice(-120);if(c.length<2)return'<svg class="curve"></svg>';
+ const lo=Math.min(R.book,...c.map(x=>x[1])),hi=Math.max(R.book,...c.map(x=>x[1])),sp=(hi-lo)||1,w=360,h=46;
+ const pts=c.map((x,i)=>(4+(w-8)*i/(c.length-1)).toFixed(1)+','+(h-4-(h-8)*(x[1]-lo)/sp).toFixed(1)).join(' ');
+ const y0=(h-4-(h-8)*(R.book-lo)/sp).toFixed(1);
+ return '<svg class="curve" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><line x1="0" x2="'+w+'" y1="'+y0+'" y2="'+y0+'" stroke="#9fcdb9" stroke-dasharray="3 3" stroke-width="1"/><polyline fill="none" stroke="'+(c[c.length-1][1]>=R.book?'#46e08a':'#ff6b6b')+'" stroke-width="2" points="'+pts+'"/></svg>'}
+function tgtProg(e){return Math.max(0,Math.min(1,(e-R.book)/(R.target-R.book)))}
+function summary(){const e=equity(B()),d=e-R.book,need=Math.max(0,R.target-e),wins=Math.ceil(need/(R.slot*(R.tp-1)-2*R.fee));
+ return '<div class="sum"><div class="k"><small>Equity</small><b class="'+(d>=0?'up':'dn')+'">'+usd(e)+'</b></div><div class="k"><small>vs $110</small><b class="'+(d>=0?'up':'dn')+'">'+(d>=0?'+':'')+usd(d)+'</b></div><div class="k"><small>Slots</small><b>'+B().pos.length+'/'+R.max+'</b></div><div class="k"><small>Fees</small><b>'+usd(B().fees)+'</b></div></div><div class="tbar"><i style="width:'+(tgtProg(e)*100).toFixed(1)+'%"></i><span>Target $150 &middot; '+(need>0?usd(need)+' to go &middot; ~'+wins+' winning exit'+(wins===1?'':'s'):'TARGET REACHED')+'</span></div>'+curveSvg()}
+function dots(w){const t=(w.score&&w.score.trades||[]).slice(0,5);return '<span class="dots">'+t.map(x=>'<i class="'+(x.mult>1?'w':'l')+'"></i>').join('')+'</span>'}
+function leagueRows(){
+ const rows=Object.entries(W).filter(([a,w])=>w.score||w.live).map(([a,w])=>({a,w,st:status(w),bt:(w.score&&w.score.backtest)||0}));
+ const ord={P:0,T:1,U:2,B:3};rows.sort((x,y)=>ord[x.st]-ord[y.st]||y.bt-x.bt);return rows}
+function barReport(){const o={P:0,T:0,U:0,B:0};Object.values(W).forEach(w=>o[status(w)]++);return 'Bar report: '+o.P+' PROVEN &middot; '+o.T+' TESTING &middot; '+o.U+' UNSCORED &middot; '+o.B+' BENCHED &mdash; only PROVEN wallets lead entries'}
+function viewLeague(){
+ const rows=leagueRows(),pend=Object.keys(W).filter(a=>!W[a].score).length;
+ const sl=slipTotal(B());let h=summary()+'<div class="note"><b style="color:var(--sim)">PRICE IMPACT (estimate)</b>: at $'+R.slot+' per trade the estimated impact over '+sl.n+' trade(s) is about '+usd(sl.usd)+', from trade size squared over pool liquidity. It is shown here only and is not in the rule-based equity above.</div><h2 class="sec">Wallet league · real swaps parsed from Solana RPC</h2><div class="note" style="margin-top:-4px">'+barReport()+'</div>';
+ h+=rows.length?rows.slice(0,40).map((r,i)=>{const s=r.w.score,l=r.w.live;
+  return '<div class="row" data-w="'+esc(r.a)+'"><div class="rk">'+(i+1)+'</div><div class="mid"><b><span class="chip '+r.st+'">'+STAT[r.st]+'</span>'+esc(short(r.a))+(r.w&&r.w.seed?' <span class="chip T">SNAPSHOT</span>':'')+(r.w&&r.w.early?' <span class="chip T">EARLY '+esc(r.w.earlyOf||'')+'</span>':'')+'</b><small>'+(s?s.closed+' closed · '+(s.winRate*100).toFixed(0)+'% win · median '+s.median.toFixed(2)+'x · scanned '+ago(r.w.scoredAt||0)+' · '+dots(r.w):'scoring…')+(l?' · followed '+l.calls+' ('+(l.net>=0?'+':'')+usd(l.net)+')':'')+'</small></div><div class="rt"><span class="'+(r.bt>=0?'up':'dn')+'">'+(r.bt>=0?'+':'')+usd(r.bt)+'</span><small>copy backtest</small></div></div>'}).join(''):'<div class="note">No wallets scored yet. The desk is reading real swaps from hot pairs, then scoring each wallet from its own recent trades. The free public RPC scores a wallet in about 10 seconds.</div>';
+ if(pend)h+='<div class="note">'+pend+' wallet(s) waiting to be scored.</div>';
+ $('#main').innerHTML=h;$('#main').querySelectorAll('[data-w]').forEach(r=>r.onclick=()=>walletSheet(r.dataset.w))}
+function viewPitch(){
+ const P=B().pos;let h=summary()+'<h2 class="sec">Open positions · min 5 · max 10 · SIM fills</h2>';
+ h+=P.length?P.map(p=>{const pl=worth(p)-R.slot,c=ctx.mkt.get(p.mint)||{mint:p.mint,pair:p.pair},st=p.whale?status(W[p.whale]):'U';
+  return '<div class="row" data-m="'+esc(p.mint)+'"><div class="mid"><b>'+esc(p.sym)+'</b><small><span class="chip '+st+'">'+esc(p.whale?STAT[st]:'FILL')+'</span>'+esc(p.src)+' · '+ago(p.t)+(p.note?' · '+esc(p.note):'')+' · BE '+esc(px(breakEven(p)))+(c.b5!=null&&pressure(c)?' · <span class="'+(pressure(c).k||'')+'">'+esc(pressure(c).t)+'</span>':'')+(bagChip(p)?' · <span class="'+(bagChip(p).k||'')+'">'+esc(bagChip(p).t)+'</span>':'')+(guardChip(p,c)?' · <span class="'+(guardChip(p,c).k||'')+'">'+esc(guardChip(p,c).t)+'</span>':'')+'</small>'+links(c)+'</div><div class="rt"><span class="'+(pl>=0?'up':'dn')+'">'+(pl>=0?'+':'')+usd(pl)+'</span><small>'+((p.last/p.entry-1)*100).toFixed(1)+'%</small></div></div>'}).join(''):'<div class="note">No positions yet. The desk opens trades a few minutes after it starts scanning.</div>';
+ $('#main').innerHTML=h;$('#main').querySelectorAll('.row[data-m]').forEach(r=>r.onclick=ev=>{if(ev.target.closest('a'))return;coinSheet(r.dataset.m)})}
+function scorecard(done){const agg=key=>{const m=new Map();done.forEach(x=>{const k=key(x),o=m.get(k)||{n:0,net:0,won:0};o.n++;o.net+=x.pnl;if(x.pnl>0)o.won++;m.set(k,o)});return[...m.entries()].sort((a,b)=>b[1].net-a[1].net)};
+ const whyK=x=>/^rug guard/.test(x.why||'')?'rug guard (any)':(x.why||'unknown');
+ const srcK=x=>/proven/.test(x.src||'')?'proven wallet':/testing/.test(x.src||'')?'testing wallet':/unscored/.test(x.src||'')?'unscored wallet':/fill/.test(x.src||'')?'no-wallet fill':'other';
+ return{byWhy:agg(whyK),bySrc:agg(srcK)}}
+function viewLog(){
+ const D=B().done;let h='<h2 class="sec">Closed trades · SIM</h2>';
+ const sc=scorecard(D),row2=a=>'<div class="row"><div class="mid"><b>'+esc(a[0])+'</b><small>'+a[1].n+' trade'+(a[1].n===1?'':'s')+' · '+a[1].won+' in profit</small></div><div class="rt"><span class="'+(a[1].net>=0?'up':'dn')+'">'+(a[1].net>=0?'+':'')+usd(a[1].net)+'</span></div></div>';
+ h='<h2 class="sec">Scorecard · what actually makes money (SIM)</h2>'+(D.length?'<div class="note">Small sample, after the $0.70 round-trip fee. It grows as trades close and is never cherry-picked.</div><h2 class="sec">By exit reason</h2>'+sc.byWhy.map(row2).join('')+'<h2 class="sec">By entry source</h2>'+sc.bySrc.map(row2).join(''):'<div class="note">No closed trades yet. The scorecard appears after the first exits.</div>')+'<h2 class="sec">Closed trades · SIM</h2>';
+ h+='<h2 class="sec">Exit trail · what coins did after we left (REAL prices, 6h watch)</h2>';
+ const trs=S.trail.filter(tr=>Date.now()-tr.t<86400000),tst=trailStats(S.trail,Date.now());
+ h+=trs.length?tst.map(a=>'<div class="note">'+esc(a.why)+': '+a.n+' exit'+(a.n===1?'':'s')+' · median '+(a.medAfter>=0?'+':'')+Math.round(a.medAfter*100)+'% after we left · peak '+(a.medPeak>=0?'+':'')+Math.round(a.medPeak*100)+'%</div>').join('')+trs.slice(0,40).map(tr=>{const a=tr.last/tr.px0-1,k=tr.max/tr.px0-1;return '<div class="row"><div class="mid"><b>'+esc(tr.sym)+'</b><small>'+esc(tr.why)+' · exited '+ago(tr.t)+(Date.now()-tr.t>21600000?' · watch done':' · watching')+'</small></div><div class="rt"><span class="'+(a>=0?'up':'dn')+'">'+(a>=0?'+':'')+Math.round(a*100)+'%</span><small>peak '+(k>=0?'+':'')+Math.round(k*100)+'%</small></div></div>'}).join(''):'<div class="note">No exits to follow yet. After each exit the desk keeps watching the real price for 6 hours and shows what the rule left on the table, or what it saved us from.</div>';
+ h+=D.length?D.slice(0,60).map(x=>'<div class="row" data-m="'+esc(x.mint)+'"><div class="mid"><b>'+esc(x.sym)+'</b><small>'+esc(x.why)+' · '+esc(x.src||'')+' · '+ago(x.t)+' ago</small></div><div class="rt"><span class="'+(x.pnl>=0?'up':'dn')+'">'+(x.pnl>=0?'+':'')+usd(x.pnl)+'</span></div></div>').join(''):'<div class="note">Nothing closed yet.</div>';
+ $('#main').innerHTML=h;$('#main').querySelectorAll('.row[data-m]').forEach(r=>r.onclick=()=>coinSheet(r.dataset.m))}
+function viewSignals(){
+ const st=sigStats(S.sig),row=(k,lab)=>{const o=st[k];return '<div class="row"><div class="mid"><b>'+lab+'</b><small>'+o.n+' coins · '+o.res+' checked at 30 min · '+o.r2+' at 2 h · median lag '+(o.n?Math.round(o.lagMed/60000):0)+' min</small></div><div class="rt">'+(o.res?'<span class="'+(o.up/o.res>=0.5?'up':'dn')+'">'+Math.round(100*o.up/o.res)+'% up (30 min)</span><small>median '+o.med.toFixed(2)+'x'+(o.r2?' · 2 h: '+Math.round(100*o.up2/o.r2)+'% up':'')+'</small>':'<small>no checks yet</small>')+'</div></div>'};
+ let h='<h2 class="sec">Signal ledger · REAL prices</h2><div class="note">One data point per coin (several wallets buying the same coin count once). Each wallet buy we see is logged with the coin price at that moment, then re-checked 30+ minutes later. "Up" means the later price is higher than the price when we saw the signal. This is not the paper book. It ignores fees and slippage and the price when we saw it can be later than the wallet\'s own buy.</div>';
+ h+=row('ALL','All signals')+row('P','From PROVEN wallets')+row('T','From TESTING wallets')+row('U','From unscored wallets');
+ const rec=S.sig.filter(s=>s.res===1).slice(-12).reverse();
+ h+='<h2 class="sec">Latest checked</h2>'+(rec.length?rec.map(s=>'<div class="row" data-m="'+esc(s.mint)+'"><div class="mid"><b>'+esc(s.sym||'?')+'</b><small>'+esc(short(s.w))+' · '+STAT[s.st==='B'?'B':s.st]+'</small></div><div class="rt"><span class="'+(s.mult>1?'up':'dn')+'">'+s.mult.toFixed(2)+'x</span></div></div>').join(''):'<div class="note">Nothing checked yet. The first checks land 30 minutes after the first signals while the page stays open.</div>');
+ $('#main').innerHTML=h;$('#main').querySelectorAll('.row[data-m]').forEach(r=>r.onclick=()=>coinSheet(r.dataset.m))}
+function viewLab(){
+ const host=cfg.rpc?hostOf(cfg.rpc):viaRelay()?'relay fallback (Helius, read-only, no key in this file)':'solana-rpc.publicnode.com (public, keyless)';
+ $('#main').innerHTML='<h2 class="sec">Data honesty</h2><div class="note" style="color:var(--ink)"><b style="color:var(--real)">REAL</b>: prices, liquidity, buys/sells from DexScreener. Wallet swaps, wallet histories, wallet sells from Solana RPC transactions.<br><b style="color:var(--sim)">SIMULATED</b>: the $110 paper book. Fills at the DexScreener price, no slippage or priority fees modeled, no real orders, no keys. Paper results can lose.<br><b>Estimate</b>: copy backtest uses each wallet\'s last 12 transactions only (30 with an RPC key), and charges losses at the 40% rug stop.</div>'
+  +'<h2 class="sec">RPC health</h2><div class="note">endpoint: '+esc(host)+'<br>calls '+Q.calls+' · ok '+Q.ok+' · 429 '+Q.r429+' · failed '+Q.fail+' · queued '+Q.items.length+' · gap '+Math.round(Math.max(baseGap(),Q.boost))+' ms<br>wallets known '+Object.keys(W).length+' · scored '+Object.values(W).filter(w=>w.score).length+' · benched '+Object.values(W).filter(w=>status(w)==='B').length+'</div>'
+  +'<h2 class="sec">Optional RPC URL (free-tier key)</h2><div class="note">Paste an https RPC URL to raise the rate limit. It is saved only in this browser and is never shared or sent anywhere except that RPC endpoint.<input id="rpcIn" type="password" placeholder="https://… (optional)" autocomplete="off"><button class="bt fill" id="rpcSave">Save</button><button class="bt" id="rpcClr">Use public RPC</button></div>'
+  +'<div style="margin:0 12px"><button class="bt" id="bT">Run self-tests</button><button class="bt red" id="bR">Reset to $110</button></div><pre id="tout" style="margin:10px 12px;white-space:pre-wrap;font-size:11px"></pre>';
+ $('#rpcSave').onclick=()=>{const v=$('#rpcIn').value.trim();if(!okUrl(v)){$('#tout').textContent='Not saved: needs an https URL.';return}cfg.rpc=v;saveCfg();$('#rpcIn').value='';$('#tout').textContent='Saved. Endpoint host: '+hostOf(v);viewLabKeep()};
+ $('#rpcClr').onclick=()=>{cfg.rpc='';saveCfg();$('#tout').textContent='Using the public RPC.'};
+ $('#bT').onclick=()=>{$('#tout').textContent=tests()};
+ $('#bR').onclick=()=>{if(confirm('Reset paper book to $110? Wallet scores are kept.')){S.book=newBook();save();paint()}}}
+function viewLabKeep(){}
+function radarFeed(buys,limit){const out=[];buys.forEach((l,mint)=>l.forEach(x=>out.push({mint,w:x.w,usd:x.usd,t:x.t})));out.sort((a,b)=>b.t-a.t);return out.slice(0,limit||30)}
+function viewRadar(){
+ const feed=radarFeed(ctx.buys,30),coins=new Set(feed.map(x=>x.mint)).size;
+ let h=summary()+'<h2 class="sec">Whale radar · REAL on-chain buys by tracked wallets</h2><div class="note">Every row is a real swap parsed from a Solana transaction seen this session. The age is from the transaction\'s own block time, so it includes our detection delay. A bigger buy does not mean a better wallet — the bar check is what matters.</div>';
+ h+='<div class="note" style="margin-top:-4px">'+feed.length+' buys seen across '+coins+' coins this session.</div>';
+ h+=feed.length?feed.map(x=>{const c=ctx.mkt.get(x.mint)||{mint:x.mint,sym:'?'},st=status(W[x.w]);
+  return '<div class="row" data-m="'+esc(x.mint)+'"><div class="mid"><b>'+esc(c.sym||'?')+'</b><small><span class="chip '+st+'">'+STAT[st]+'</span>'+esc(short(x.w))+' · '+ago(x.t)+' ago</small>'+links(c)+'</div><div class="rt"><span>'+usd(x.usd)+'</span><small>buy size</small></div></div>'}).join(''):'<div class="note">No wallet buys yet. The radar starts filling within a few minutes of scanning while the page stays open.</div>';
+ $('#main').innerHTML=h;$('#main').querySelectorAll('.row[data-m]').forEach(r=>r.onclick=ev=>{if(ev.target.closest('a'))return;coinSheet(r.dataset.m)})}
+const TABS=[['league','League',viewLeague],['radar','Radar',viewRadar],['pitch','Pitch',viewPitch],['sig','Ledger',viewSignals],['log','Log',viewLog],['lab','Lab',viewLab]];
+function paint(){
+ curveTick();const e=equity(B());$('#eq').textContent=usd(e);
+ $('#nav').innerHTML=TABS.map(t=>'<button data-t="'+t[0]+'" class="'+(t[0]===tab?'on':'')+'">'+t[1]+'</button>').join('');
+ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;$('#main').innerHTML='';paint()});
+ if($('#dlg').open||(tab==='lab'&&$('#main').querySelector('#bT')))return;(TABS.find(t=>t[0]===tab)||TABS[0])[2]()}
+function walletSheet(a){
+ const w=W[a]||{},s=w.score,l=w.live,st=status(w),d=$('#dlg'),kv=(k,v)=>'<div class="k"><small>'+k+'</small><b>'+v+'</b></div>';
+ const fh=ms=>ms<60000?Math.round(ms/1000)+'s':ms<3600000?Math.round(ms/60000)+'m':(ms/3600000).toFixed(1)+'h';
+ d.innerHTML='<h3><span class="chip '+st+'">'+STAT[st]+'</span>'+esc(short(a))+'</h3><div style="font-size:10.5px;word-break:break-all;color:var(--dim);margin:4px 0">'+esc(a)+'</div><a class="lk" target="_blank" rel="noopener" href="https://gmgn.ai/sol/address/'+encodeURIComponent(a)+'">GMGN wallet</a><a class="lk" target="_blank" rel="noopener" href="https://solscan.io/account/'+encodeURIComponent(a)+'">Solscan</a>'
+  +(s?'<div class="g2">'+kv('Closed trades',s.closed)+kv('Win rate',(s.winRate*100).toFixed(0)+'%')+kv('Median multiple',s.median.toFixed(2)+'x')+kv('Net (SOL)',(s.netSol>=0?'+':'')+s.netSol.toFixed(3))+kv('Copy backtest',(s.backtest>=0?'+':'')+usd(s.backtest))+kv('Scored',ago(w.scoredAt)+' ago · '+w.scanned+' txs')+'</div>':'<div class="note">Not scored yet.</div>')
+  +(s?'<div class="note"><b>JK bar check:</b> '+barCheck(s).map(x=>(x[1]?'<span class="up">PASS</span> ':'<span class="dn">FAIL</span> ')+esc(x[0])).join(' &middot; ')+(s.proven?'':' &mdash; not leading entries until all three pass')+'</div>':'')
+  +(s&&ctx.solUsd?'<div class="note">Net realized on closed rounds &asymp; '+usd(s.netSol*ctx.solUsd)+' at the current SOL price (ESTIMATE).</div>':'')
+  +(s&&churnFlag(s.trades)?'<div class="note"><span class="dn">BOT-LIKE pace:</span> median hold under a minute across '+s.trades.length+' recorded rounds. Copying churn at $10 size rarely survives the $0.70 round trip.</div>':'')
+  +(w.weak?'<div class="note">Benched by the signal ledger: median '+w.weakMed.toFixed(2)+'x after 30 min across '+w.weakN+' coins.</div>':'')+(l?'<div class="note">Our live follow record: '+l.calls+' closed, '+l.won+' in profit, net '+(l.net>=0?'+':'')+usd(l.net)+(st==='B'?' · benched after live losses':'')+'</div>':'')
+  +(s&&s.trades.length?'<table><tr><th>token</th><th>in SOL</th><th>out SOL</th><th>x</th><th>hold</th></tr>'+s.trades.map(x=>'<tr><td><a class="lk" style="margin:0" target="_blank" rel="noopener" href="https://dexscreener.com/solana/'+encodeURIComponent(x.mint)+'">'+esc(short(x.mint))+'</a></td><td>'+x.in.toFixed(3)+'</td><td>'+x.out.toFixed(3)+'</td><td class="'+(x.mult>1?'up':'dn')+'">'+x.mult.toFixed(2)+'</td><td>'+fh(x.hold||0)+'</td></tr>').join('')+'</table>':'')
+  +'<div style="margin-top:8px"><button class="bt" id="rs">Rescan now (real RPC)</button><button class="bt" id="cl">Close</button></div>';
+ if(!d.open)d.showModal();$('#cl').onclick=()=>{d.close();paint()};const r=$('#rs');if(r)r.onclick=async()=>{r.disabled=true;r.textContent='scanning real chain…';await scoreOne(a);paint();walletSheet(a)}}
+function coinSheet(mint){
+ const p=B().pos.find(x=>x.mint===mint),h=B().done.find(x=>x.mint===mint),c=ctx.mkt.get(mint)||{mint,pair:(p||h||{}).pair,sym:(p||h||{}).sym};
+ const r=p?p.last/p.entry:null,ht=heat(ctx.buys,mint,Date.now()),d=$('#dlg'),kv=(k,v)=>'<div class="k"><small>'+k+'</small><b>'+v+'</b></div>';
+ d.innerHTML='<h3>'+esc(c.sym||'?')+'</h3><div style="font-size:10.5px;word-break:break-all;color:var(--dim);margin:4px 0">'+esc(mint)+'</div>'+links(c)
+  +'<div class="g2">'+kv('Price',esc(px(c.px||(p?p.last:0))))+kv('Liquidity',esc(usd(c.liq||0)))+kv('1h volume',esc(usd(c.vol||0)))+kv('1h buys / sells',(c.b||0)+' / '+(c.s||0))
+  +kv('Age',c.ageH!=null?c.ageH.toFixed(1)+'h':'n/a')+kv('Rug check',c.liq!=null?(risky(c)?'<span class="dn">risky</span>':'<span class="up">clear</span>'):'n/a')
+  +(p?kv('Entry',esc(px(p.entry)))+kv('P&amp;L (SIM)',esc((r>=1?'+':'')+usd(R.slot*(r-1))))+kv('1.5x target',esc(px(p.entry*R.tp)))+kv('Rug-guard liq',esc(usd(p.liq0*(1-R.liqDrop))))+kv('Followed wallet',esc(p.whale?short(p.whale)+' ('+STAT[status(W[p.whale])]+')':'none, fill'))+kv('Held',ago(p.t)):'')
+  +'</div><div style="color:var(--dim);font-size:12px">Wallet buys seen (30m): '+ht.wallets.length+' wallet(s), '+esc(usd(ht.usd))+'</div><div style="color:var(--dim);font-size:12px;margin-top:4px">'+(()=>{const q=concCache.get(mint);return q?'Holder check (estimate): top account '+q.top1.toFixed(1)+'% (assumed pool), next 5 hold '+q.rest5.toFixed(1)+'% of supply, '+(concOk(q)?'passes':'FAILS')+' the '+CONC_MAX+'% limit':'Holder check: not run yet. Coins are not recruited until they pass.'})()+'</div><div style="margin-top:8px">'+(p?'<button class="bt red" id="sn">Sell now (SIM)</button>':'')+'<button class="bt" id="cl">Close</button></div>';
+ d.showModal();$('#cl').onclick=()=>{d.close();paint()};const s=$('#sn');if(s)s.onclick=()=>{sellOut(B(),W,p,p.last,'manual sell');save();d.close();paint()}}
+/* ---------- tests ---------- */
+/* FX: 8 real mainnet transactions captured on 2 Dec 2026 from one public wallet; expected values computed separately from the raw balances */
+const FX=[{"wallet":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","tx":{"blockTime":1796213395,"transaction":{"signatures":["4bPSQHYSZegDcwfjkLBxTj1F5jgMfn2FjTUp"],"message":{"accountKeys":["BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","F2oifWPQaC37FdGkvHZpFKtAyJVC8GWUsWzCFw876F7","2fhDmrvThwnc3FmV3zt2yXR2q6aqhmyowQmtmNCSYYFJ","9YxA6KYSLrvpEZZRpv2SCE3NoTqrsTRUw6hZsoNN7iwH","BEmySMg2hJSLR1qxA9V5mrEHtSUPETfBHZxLa6sFonDY","Bdko7rb1WrYafR67351xHoMFC8zoDGZgGeSAvNQ9BcRR","C2aFPdENg4A2HQsmrd5rTw5TaYBX5Ku887cWjbFKtZpw","CASRL2zkwDnppxEFQ4LgdwgR9pdz5Q8R8nEMKVZ9QoLp","CsDLPvWtEm5hZHVzPwxsZaurz19Lu4aGWo6twx65tZ1r","DXd1trt3wkdg3j3BCxugceWjqipTSb1GZkYrXhNPc6CU","EvsNVnUzckXUndTwga3bDmKygQLbYDARAjHz6DikQp6b","11111111111111111111111111111111","ComputeBudget111111111111111111111111111111","So11111111111111111111111111111111111111112","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb","pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA","pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ","2aSWZ3QXsNLVVBr1UB1HxSw7sqMRR2pv2qa5ohsTi5Gp","2ogBSYyrvekC7SkGwVsQBHigbXbHdpRwTrHpyFx7aMTa","5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx","5eHhjP8JaYkz83CWwvGU2uMUXefd3AazWGx4gpcuEEYD","7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw","AH5puCwAAotGZgS6MrHZ9s9787MK7EtuXoSeSSyFwoCk","ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL","GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR"]}},"meta":{"err":null,"fee":15000,"preBalances":[30317988,1513840,1346200,0,147053725492,763043913763,28668918,584195647,2980797611,1513840,2179320,1,1,1937889064065,240230698,75027702,1261734271,6046721,2042804407,0,33103977,652521826,2733040,9272823,0,3388612899,4641093],"postBalances":[25151097,1513840,1346200,0,147053751060,763049037529,28668918,584196925,2980798890,1513840,2179320,1,1,1937889064065,240230698,75027702,1261734271,6046721,2042804407,0,33103977,652521826,2733040,9272823,0,3388612899,4641093],"preTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":795.564135}}],"postTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":959.657048}}]}},"expect":{"side":"buy","mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","tok":164.09291300000007,"sol":-0.005151891}},{"wallet":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","tx":{"blockTime":1796213383,"transaction":{"signatures":["5YRbt3s9yiYeavm9cEwHSB7J33avCpJbzCS3"],"message":{"accountKeys":["BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","F2oifWPQaC37FdGkvHZpFKtAyJVC8GWUsWzCFw876F7","2fhDmrvThwnc3FmV3zt2yXR2q6aqhmyowQmtmNCSYYFJ","4YyNFieNWSmSgWYwzs6bKoHbpWvDuUY8nUqsVoAaxviU","9YxA6KYSLrvpEZZRpv2SCE3NoTqrsTRUw6hZsoNN7iwH","BEmySMg2hJSLR1qxA9V5mrEHtSUPETfBHZxLa6sFonDY","Bdko7rb1WrYafR67351xHoMFC8zoDGZgGeSAvNQ9BcRR","C2aFPdENg4A2HQsmrd5rTw5TaYBX5Ku887cWjbFKtZpw","DXd1trt3wkdg3j3BCxugceWjqipTSb1GZkYrXhNPc6CU","EvsNVnUzckXUndTwga3bDmKygQLbYDARAjHz6DikQp6b","GYH1Gae1wJytMSvMvw8JVcv7nuAbxi8i9erNVbERnzXd","11111111111111111111111111111111","ComputeBudget111111111111111111111111111111","So11111111111111111111111111111111111111112","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb","pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA","pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ","2ogBSYyrvekC7SkGwVsQBHigbXbHdpRwTrHpyFx7aMTa","5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx","5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6","7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw","AH5puCwAAotGZgS6MrHZ9s9787MK7EtuXoSeSSyFwoCk","ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL","BWNNnhN6id5j71h5wfkzmXjnV2fgF9zA61FqGJJjnakw","GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR"]}},"meta":{"err":null,"fee":15000,"preBalances":[64017619,1513840,1346200,637180203,0,147048773409,763157840674,28668918,1513840,2179320,357657039,1,1,1937889064065,240230698,75027702,1261734271,6046721,0,33103977,508489422,2733040,9272823,0,3388612899,1984979268,4641093],"postBalances":[39581809,1513840,1346200,637186263,0,147048894605,763182128168,28668918,1513840,2179320,357663099,1,1,1937889064065,240230698,75027702,1261734271,6046721,0,33103977,508489422,2733040,9272823,0,3388612899,1984979268,4641093],"preTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":675.467937}}],"postTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":1453.04757}}]}},"expect":{"side":"buy","mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","tok":777.579633,"sol":-0.024420809999999998}},{"wallet":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","tx":{"blockTime":1796213369,"transaction":{"signatures":["PvFZLT47mCPb8QEKoFqwVwUP4joA4e9MM1TK"],"message":{"accountKeys":["BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","F2oifWPQaC37FdGkvHZpFKtAyJVC8GWUsWzCFw876F7","2fhDmrvThwnc3FmV3zt2yXR2q6aqhmyowQmtmNCSYYFJ","6rVkF4HSgy1jrnC3HogfRgPHrq4CtLg5f11URpsC4i9D","9YxA6KYSLrvpEZZRpv2SCE3NoTqrsTRUw6hZsoNN7iwH","BEmySMg2hJSLR1qxA9V5mrEHtSUPETfBHZxLa6sFonDY","Bdko7rb1WrYafR67351xHoMFC8zoDGZgGeSAvNQ9BcRR","C2aFPdENg4A2HQsmrd5rTw5TaYBX5Ku887cWjbFKtZpw","CsDLPvWtEm5hZHVzPwxsZaurz19Lu4aGWo6twx65tZ1r","DXd1trt3wkdg3j3BCxugceWjqipTSb1GZkYrXhNPc6CU","EvsNVnUzckXUndTwga3bDmKygQLbYDARAjHz6DikQp6b","11111111111111111111111111111111","ComputeBudget111111111111111111111111111111","So11111111111111111111111111111111111111112","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb","pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA","pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ","2aSWZ3QXsNLVVBr1UB1HxSw7sqMRR2pv2qa5ohsTi5Gp","2ogBSYyrvekC7SkGwVsQBHigbXbHdpRwTrHpyFx7aMTa","3BpXnfJaUTiwXnJNe7Ej1rcbzqTTQUvLShZaWazebsVR","5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx","7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw","AH5puCwAAotGZgS6MrHZ9s9787MK7EtuXoSeSSyFwoCk","ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL","GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR"]}},"meta":{"err":null,"fee":15000,"preBalances":[60337031,1513840,1346200,431801010,0,147040335482,762476985124,28668918,2966122312,1513840,2179320,1,1,1937889064065,240230698,75027702,1261734271,6046721,2000766318,0,746317267,33103977,2733040,9272823,0,3388612899,4641093],"postBalances":[21265438,1513840,1346200,431810701,0,147040529312,762515828504,28668918,2966132004,1513840,2179320,1,1,1937889064065,240230698,75027702,1261734271,6046721,2000766318,0,746317267,33103977,2733040,9272823,0,3388612899,4641093],"preTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":811.941505}}],"postTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":2057.680411}}]}},"expect":{"side":"buy","mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","tok":1245.7389059999998,"sol":-0.039056593}},{"wallet":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","tx":{"blockTime":1796213395,"transaction":{"signatures":["w7bu45nNFZb47Et8Jg632FHdpkoktkVeT2VV"],"message":{"accountKeys":["BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","F2oifWPQaC37FdGkvHZpFKtAyJVC8GWUsWzCFw876F7","9YxA6KYSLrvpEZZRpv2SCE3NoTqrsTRUw6hZsoNN7iwH","AktftA98kSWAxn6kVSoqBXBELUArjKu2H9WmKB48ULFY","BEmySMg2hJSLR1qxA9V5mrEHtSUPETfBHZxLa6sFonDY","Bdko7rb1WrYafR67351xHoMFC8zoDGZgGeSAvNQ9BcRR","DXd1trt3wkdg3j3BCxugceWjqipTSb1GZkYrXhNPc6CU","EvsNVnUzckXUndTwga3bDmKygQLbYDARAjHz6DikQp6b","HvFDbskfLNBft2Z6K6aHnPd3W7vUQG34QhWwJ91GjYax","11111111111111111111111111111111","ComputeBudget111111111111111111111111111111","So11111111111111111111111111111111111111112","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb","pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA","pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ","2ogBSYyrvekC7SkGwVsQBHigbXbHdpRwTrHpyFx7aMTa","5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx","7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw","AH5puCwAAotGZgS6MrHZ9s9787MK7EtuXoSeSSyFwoCk","ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL","Fso3Ggq2Um1pQT6Uzq8wDicgRh62vANYZUT8uqJd2fXh","GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR","GXPFM2caqTtQYC2cJ5yJRi9VDkpsYZXzYdwYpGnLmtDL"]}},"meta":{"err":null,"fee":15000,"preBalances":[25151097,1513840,0,498172416,147053777968,763043666694,1513840,2179320,1015877948,1,1,1937889064065,240230698,75027702,1261734271,6046721,0,33103977,2733040,9272823,0,3388612899,3174471286,4641093,685829673],"postBalances":[47271853,1513840,0,498177992,147053889484,763021408270,1513840,2179320,1015883524,1,1,1937889064065,240230698,75027702,1261734271,6046721,0,33103977,2733040,9272823,0,3388612899,3174471286,4641093,685829673],"preTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":959.657048}}],"postTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":243.929296}}]}},"expect":{"side":"sell","mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","tok":715.727752,"sol":0.022135756}},{"wallet":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","tx":{"blockTime":1796213394,"transaction":{"signatures":["4HUPCPtfytEmgmw44PyRiauHnxB1NiKGnzWs"],"message":{"accountKeys":["BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","F2oifWPQaC37FdGkvHZpFKtAyJVC8GWUsWzCFw876F7","9YxA6KYSLrvpEZZRpv2SCE3NoTqrsTRUw6hZsoNN7iwH","BEmySMg2hJSLR1qxA9V5mrEHtSUPETfBHZxLa6sFonDY","Bdko7rb1WrYafR67351xHoMFC8zoDGZgGeSAvNQ9BcRR","CA7v8gHfbquYXyDnDx6QxWW8hmL1H7X6Y2RYDrGLnuck","DXd1trt3wkdg3j3BCxugceWjqipTSb1GZkYrXhNPc6CU","EvsNVnUzckXUndTwga3bDmKygQLbYDARAjHz6DikQp6b","HvFDbskfLNBft2Z6K6aHnPd3W7vUQG34QhWwJ91GjYax","11111111111111111111111111111111","ComputeBudget111111111111111111111111111111","So11111111111111111111111111111111111111112","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb","pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA","pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ","2ogBSYyrvekC7SkGwVsQBHigbXbHdpRwTrHpyFx7aMTa","5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx","7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw","AH5puCwAAotGZgS6MrHZ9s9787MK7EtuXoSeSSyFwoCk","ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL","EHAAiTxcdDwQ3U4bU6YcMsQGaekdzLS3B5SmYo46kJtL","Fso3Ggq2Um1pQT6Uzq8wDicgRh62vANYZUT8uqJd2fXh","GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR"]}},"meta":{"err":null,"fee":15000,"preBalances":[10000000,1513840,0,147053379897,763015630022,556867953,1513840,2179320,1015870028,1,1,1937889064065,240230698,75027702,1261734271,6046721,0,33103977,2733040,9272823,0,3388612899,1215639979,3174417650,4641093],"postBalances":[30317988,1513840,0,147053482331,762995184356,556873075,1513840,2179320,1015875150,1,1,1937889064065,240230698,75027702,1261734271,6046721,0,33103977,2733040,9272823,0,3388612899,1215639979,3174417650,4641093],"preTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":1453.04757}}],"postTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":795.564135}}]}},"expect":{"side":"sell","mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","tok":657.483435,"sol":0.020332988}},{"wallet":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","tx":{"blockTime":1796213382,"transaction":{"signatures":["2vYTk1UQiPSEKud9BUvrFuR82dXhCdimt5FF"],"message":{"accountKeys":["BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","F2oifWPQaC37FdGkvHZpFKtAyJVC8GWUsWzCFw876F7","3bDoPPEaDWRk1mSt4SCq5gS5gygjKVu35uxqisha1m8k","9YxA6KYSLrvpEZZRpv2SCE3NoTqrsTRUw6hZsoNN7iwH","BEmySMg2hJSLR1qxA9V5mrEHtSUPETfBHZxLa6sFonDY","Bdko7rb1WrYafR67351xHoMFC8zoDGZgGeSAvNQ9BcRR","DXd1trt3wkdg3j3BCxugceWjqipTSb1GZkYrXhNPc6CU","EvsNVnUzckXUndTwga3bDmKygQLbYDARAjHz6DikQp6b","GAFuhgcd328SkkBYHpfadzmef9hTGAFRCi9QoCnsZQug","11111111111111111111111111111111","9M4giFFMxmFGXtc3feFzRai56WbBqehoSeRE5GK7gf7","ComputeBudget111111111111111111111111111111","So11111111111111111111111111111111111111112","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb","pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA","pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ","2ogBSYyrvekC7SkGwVsQBHigbXbHdpRwTrHpyFx7aMTa","5PHirr8joyTMp9JMm6nW7hNDVyEYdkzDqazxPD7RaTjx","7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw","AH5puCwAAotGZgS6MrHZ9s9787MK7EtuXoSeSSyFwoCk","ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL","EAN7utdjyxhKVaqA69DRyxW5ffBhnidRZfifmfhwUgPm","GS4CU59F31iL7aR2Q8zVS8DRrcRnXX1yjQ66TqNVQnaR"]}},"meta":{"err":null,"fee":15000,"preBalances":[21265438,1513840,892771624,0,147048446331,763223125164,1513840,2179320,678858391,1,607450657,1,1937889064065,240230698,75027702,1261734271,6046721,0,33103977,2733040,9272823,0,3388612899,1735311667,4641093],"postBalances":[64017619,1513840,892782397,0,147048661783,763180120985,1513840,2179320,678869164,1,607450657,1,1937889064065,240230698,75027702,1261734271,6046721,0,33103977,2733040,9272823,0,3388612899,1735311667,4641093],"preTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":2057.680411}}],"postTokenBalances":[{"mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","owner":"BPEiA4D5ZVbsUyfiHzdmHjcesCwSg7FNcHZ4ydRQgoaZ","uiTokenAmount":{"uiAmount":675.467937}}]}},"expect":{"side":"sell","mint":"7u5N2a6aRjL3EpmvFp5LL7dNBHqeC6EAhZ6MMsUspump","tok":1382.212474,"sol":0.042767181}}];
+function tests(){
+ const out=[],T=(n,f)=>{try{const r=f();out.push([r===true,n+(r===true?'':' -> '+r)])}catch(e){out.push([false,n+' threw '+e.message])}};
+ const near=(a,b,e)=>Math.abs(a-b)<(e||1e-6);
+ const mk=(m,o)=>Object.assign({mint:m,sym:m,px:1,liq:30000,vol:50000,b:80,s:30,ageH:5,pair:'P'+m},o||{});
+ const sw=(mint,side,sol,tok,t)=>({mint,side,sol,tok,t:t||1});
+ /* real transaction parsing */
+ T('fixtures present (real txs)',()=>FX.length>=6||FX.length);
+ T('real txs: SOL delta matches independent calc',()=>FX.every(f=>near(parseTx(f.tx,f.wallet).sol,f.expect.sol,1e-9))||'sol mismatch');
+ T('real txs: token delta matches independent calc',()=>FX.every(f=>{const p=parseTx(f.tx,f.wallet);return near(Math.abs(p.tok[f.expect.mint]||0),f.expect.tok,1e-6)})||'tok mismatch');
+ T('real txs: buy/sell side classified correctly',()=>FX.every(f=>{const s=toSwaps([parseTx(f.tx,f.wallet)]);return s.length===1&&s[0].side===f.expect.side&&s[0].mint===f.expect.mint})||'side');
+ T('failed tx (meta.err) is ignored',()=>{const f=FX[0];const bad=JSON.parse(JSON.stringify(f.tx));bad.meta.err={x:1};return parseTx(bad,f.wallet)===null||'parsed failed tx'});
+ T('fee payer: fee is added back, not counted as trade flow',()=>{const tx={blockTime:1,transaction:{signatures:['s'],message:{accountKeys:['W','X']}},meta:{err:null,fee:5000,preBalances:[1e9,0],postBalances:[1e9-5000,0],preTokenBalances:[],postTokenBalances:[]}};return near(parseTx(tx,'W').sol,0,1e-12)||parseTx(tx,'W').sol});
+ T('wrapped SOL (WSOL) balance counts as SOL flow',()=>{const tx={blockTime:1,transaction:{signatures:['s'],message:{accountKeys:['W']}},meta:{err:null,fee:0,preBalances:[0],postBalances:[0],preTokenBalances:[{mint:WSOL,owner:'W',uiTokenAmount:{uiAmount:1}}],postTokenBalances:[{mint:WSOL,owner:'W',uiTokenAmount:{uiAmount:0.5}},{mint:'M',owner:'W',uiTokenAmount:{uiAmount:100}}]}};const s=toSwaps([parseTx(tx,'W')]);return s.length===1&&s[0].side==='buy'&&near(s[0].sol,0.5)||JSON.stringify(s)});
+ T('stable/WSOL legs are never counted as the traded token',()=>{const p={sol:-1,tok:{[WSOL]:1,EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:5},t:1};return toSwaps([p]).length===0||'counted stable'});
+ /* wallet scoring */
+ T('scoring: win 1.75x and loss 0.87x per mint',()=>{const s=scoreWallet([sw('A','buy',1,100),sw('A','sell',1.75,100),sw('B','buy',1,100),sw('B','sell',0.87,100)]);return s.closed===2&&s.wins===1&&near(s.median,1.75)||JSON.stringify(s)});
+ T('mint with a sell but no buy in window is NOT closed',()=>scoreWallet([sw('A','sell',2,100)]).closed===0||'closed without a buy');
+ T('mint only partly sold (<80%) is NOT closed',()=>scoreWallet([sw('A','buy',1,100),sw('A','sell',3,50)]).closed===0||'partial counted');
+ T('copy backtest: win capped at 1.5x, loss at -$4, both minus $0.70',()=>near(copyPnl(1.75),4.3)&&near(copyPnl(0.87),-4.7)&&near(copyPnl(1.2),1.3)||[copyPnl(1.75),copyPnl(0.87)]);
+ T('proven needs 3 closed, 60% win and positive backtest',()=>{const w=(a)=>scoreWallet(a);const good=[];['A','B','C'].forEach(m=>{good.push(sw(m,'buy',1,10),sw(m,'sell',1.6,10))});const two=good.slice(0,4);const mixed=[];['A','B','C'].forEach((m,i)=>{mixed.push(sw(m,'buy',1,10),sw(m,'sell',i?0.5:1.2,10))});return w(good).proven&&!w(two).proven&&!w(mixed).proven||'proven rule'});
+ T('status: benched after 2 live follows with net loss',()=>status({score:{proven:true},live:{calls:2,won:0,net:-5}})==='B'&&status({score:{proven:true}})==='P'&&status({score:{proven:false}})==='T'&&status(undefined)==='U'||'status');
+ /* paper book rules */
+ T('book starts at $110, buy costs $10.35',()=>{const b=newBook();buyIn(b,mk('A'),null,'t');return equity(newBook())===110&&near(b.cash,99.65)||'cash'});
+ T('flat round trip costs exactly $0.70',()=>{const b=newBook();buyIn(b,mk('A'),null,'t');sellOut(b,{},b.pos[0],1,'t');return near(b.cash,109.3)&&near(b.fees,0.7)||b.cash});
+ T('1.5x exit nets +$4.30',()=>{const b=newBook();buyIn(b,mk('A'),null,'t');const p=b.pos[0],v=verdict(p,mk('A',{px:1.5}),new Map());return v.sell&&near(sellOut(b,{},p,1.5,v.why),4.3)||JSON.stringify(v)});
+ T('max 10 slots, duplicates refused',()=>{const b=newBook();for(let i=0;i<14;i++)buyIn(b,mk('C'+i),null,'t');return b.pos.length===10&&buyIn(b,mk('C0'),null,'t')===false||b.pos.length});
+ T('followed wallet sold in profit: we sell',()=>{const b=newBook();buyIn(b,mk('A'),'W1','t');const m=new Map([['A|W1',Date.now()+1]]);return verdict(b.pos[0],mk('A',{px:1.2}),m).sell||'held'});
+ T('followed wallet loss exit is NOT copied',()=>{const b=newBook();buyIn(b,mk('A'),'W1','t');const m=new Map([['A|W1',Date.now()+1]]);const v=verdict(b.pos[0],mk('A',{px:0.9}),m);return !v.sell&&/loss/.test(v.note)||JSON.stringify(v)});
+ T('wallet sell before our entry is ignored',()=>{const m=new Map([['A|W1',Date.now()-60000]]);const b=newBook();buyIn(b,mk('A'),'W1','t');return !verdict(b.pos[0],mk('A',{px:1.2}),m).sell||'stale'});
+ T('rug guard relative to entry liquidity',()=>{const b=newBook();buyIn(b,mk('A',{liq:100000}),null,'t');const p=b.pos[0];return verdict(p,mk('A',{liq:55000}),new Map()).sell&&!verdict(p,mk('A',{liq:80000}),new Map()).sell||'bad'});
+ T('live follow loss feeds the wallet record',()=>{const b=newBook(),Wt={W1:{score:{proven:true}}};buyIn(b,mk('A'),'W1','t');sellOut(b,Wt,b.pos[0],0.6,'t');return Wt.W1.live.calls===1&&Wt.W1.live.net<0||JSON.stringify(Wt)});
+ /* recruit tiers */
+ T('recruit: proven-wallet coin ranks before testing wallet',()=>{const Wt={P1:{score:{proven:true,backtest:9}},T1:{score:{proven:false,backtest:1}}};const buys=new Map([['X',[{w:'T1',usd:900,t:Date.now()}]],['Y',[{w:'P1',usd:200,t:Date.now()}]]]);const o=recruit(newBook(),Wt,buys,[mk('X'),mk('Y')],Date.now());return o[0].c.mint==='Y'&&o[0].src==='proven wallet'||JSON.stringify(o.map(x=>x.src))});
+ T('recruit: benched wallet is never followed',()=>{const Wt={B1:{score:{proven:true,backtest:9},live:{calls:2,won:0,net:-6}}};const buys=new Map([['X',[{w:'B1',usd:900,t:Date.now()}]]]);const o=recruit(newBook(),Wt,buys,[mk('X',{b:5,s:50})],Date.now());return o.every(x=>x.whale!=='B1')||'followed benched'});
+ T('recruit: unproven coins only fill up to the 5-slot minimum, labelled',()=>{const Wt={},buys=new Map(),l=[];for(let i=0;i<9;i++)l.push(mk('F'+i,{b:120,s:10}));const o=recruit(newBook(),Wt,buys,l,Date.now());return o.length===5&&o.every(x=>/fill/.test(x.src))||o.length});
+ T('recruit: coin backed by 2 proven wallets outranks 1 proven wallet',()=>{const Wt={P1:{score:{proven:true,backtest:9}},P2:{score:{proven:true,backtest:2}},P3:{score:{proven:true,backtest:20}}};const now=Date.now();const buys=new Map([['X',[{w:'P1',usd:50,t:now},{w:'P2',usd:50,t:now}]],['Y',[{w:'P3',usd:50,t:now}]]]);const o=recruit(newBook(),Wt,buys,[mk('X'),mk('Y')],now);return o[0].c.mint==='X'&&o[0].cons===2||JSON.stringify(o.map(x=>x.c.mint))});
+ T('oldestSigs: oldest successful, oldest first',()=>{const s=[{signature:'n3'},{signature:'e',err:{}},{signature:'n2'},{signature:'n1'}];return JSON.stringify(oldestSigs(s,2))===JSON.stringify(['n1','n2'])||JSON.stringify(oldestSigs(s,2))});
+ T('concOf: next-5 share excludes the largest account',()=>{const r=concOf([50,10,10,5,5,5,1],100);return Math.abs(r.top1-50)<1e-9&&Math.abs(r.rest5-35)<1e-9&&concOk(r)||JSON.stringify(r)});
+ T('concOk: 36% fails, missing check fails',()=>!concOk({rest5:36})&&!concOk(null)&&concOk({rest5:20})||'x');
+ T('watchList: proven only, best backtest first, benched skipped, round robin',()=>{const Wt={A:{score:{proven:true,backtest:9}},B:{score:{proven:true,backtest:5}},C:{score:{proven:false,backtest:99}},D:{score:{proven:true,backtest:1},live:{calls:2,won:0,net:-6}}};const a=watchList(Wt,1,0),b=watchList(Wt,1,1);return JSON.stringify(a)==='["A"]'&&JSON.stringify(b)==='["B"]'&&watchList({},3,0).length===0||JSON.stringify([a,b])});
+ T('status: dormant or swept PROVEN wallet is only TESTING, unknown stays PROVEN',()=>{const now=Date.now(),base={score:{proven:true,act:now-3600e3}};return status(base)==='P'&&status({score:{proven:true,act:now-80*3600e3}})==='T'&&status({score:{proven:true,act:now},},)==='P'&&status(Object.assign({sol:0},base))==='T'&&status(Object.assign({sol:1},base))==='P'&&status({score:{proven:true}})==='P'||'q'});
+ T('signal ledger: log once, resolve after 30 min with a fresh price, expire after 6h',()=>{const now=1e12,sigs=[],mkt=new Map([['M',{sym:'M',px:2,at:now}]]),buys=new Map([['M',[{w:'W1',usd:50,t:now-1000}]]]);const n1=logSignals(sigs,buys,mkt,{},now),n2=logSignals(sigs,buys,mkt,{},now+5);const early=resolveSignals(sigs,mkt,now+10*60e3);mkt.set('M',{sym:'M',px:3,at:now+31*60e3});const r=resolveSignals(sigs,mkt,now+31*60e3);const s=sigs[0];const stale=[{k:'x',mint:'Z',st:'P',t:now,px0:1}];resolveSignals(stale,new Map(),now+7*3600e3);return n1===1&&n2===0&&early===0&&r===1&&Math.abs(s.mult-1.5)<1e-9&&stale[0].res===2||JSON.stringify({n1,n2,early,r,s,st:stale[0]})});
+ T('sigStats: per-status counts, up share, median',()=>{const o=sigStats([{mint:'a',st:'P',res:1,mult:2},{mint:'b',st:'P',res:1,mult:0.5},{mint:'c',st:'P',res:0},{mint:'d',st:'T',res:1,mult:1.2}]);return o.P.n===3&&o.P.res===2&&o.P.up===1&&o.ALL.res===3&&Math.abs(o.T.med-1.2)<1e-9||JSON.stringify(o.P)});
+ T('ledger: one data point per coin, 2h horizon, lag recorded',()=>{const now=1e12,mk=new Map([['M',{sym:'M',px:2,at:now}]]),sigs=[];logSignals(sigs,new Map([['M',[{w:'A',usd:9,t:now-120000},{w:'B',usd:9,t:now-60000}]]]),mk,{},now);mk.set('M',{sym:'M',px:3,at:now+31*60e3});resolveSignals(sigs,mk,now+31*60e3);mk.set('M',{sym:'M',px:4,at:now+121*60e3});resolveSignals(sigs,mk,now+121*60e3);const st=sigStats(sigs);return sigs.length===2&&st.ALL.n===1&&st.ALL.res===1&&st.ALL.r2===1&&st.ALL.up2===1&&sigs[0].lag===120000&&Math.abs(sigs[0].mult2-2)<1e-9||JSON.stringify({l:sigs.length,a:st.ALL})});
+ T('impactUsd: s*s/L, zero for no liquidity, slipTotal counts open and closed',()=>{const bk={done:[{liq0:10000},{liq0:0}],pos:[{liq0:20000}]};const t=slipTotal(bk);return Math.abs(impactUsd(10,10000)-0.01)<1e-12&&impactUsd(10,0)===0&&t.n===2&&Math.abs(t.usd-(2*0.01+0.005))<1e-12||JSON.stringify(t)});
+ T('ledgerFeedback: weak median on 2+ coins benches the wallet, recovery clears it',()=>{const Wm={A:{score:{proven:true}},B:{score:{proven:true}}};const sg=[{w:'A',mint:'x',res:1,mult:0.7},{w:'A',mint:'y',res:1,mult:0.8},{w:'A',mint:'y',res:1,mult:0.2},{w:'B',mint:'x',res:1,mult:0.5}];const n=ledgerFeedback(sg,Wm);const stA=status(Wm.A),stB=status(Wm.B);sg.push({w:'A',mint:'z',res:1,mult:2},{w:'A',mint:'q',res:1,mult:2});ledgerFeedback(sg,Wm);return n===1&&stA==='B'&&stB==='P'&&status(Wm.A)==='P'&&!Wm.A.weak||JSON.stringify({n,stA,stB,a:Wm.A})});
+ T('recruit: skips risky coins',()=>recruit(newBook(),{},new Map(),[mk('R1',{liq:2000}),mk('R2',{b:3,s:90}),mk('R3',{ageH:0.05})],Date.now()).length===0||'took rug');
+ T('target: progress clamps 0..1, $130 is halfway',()=>tgtProg(110)===0&&tgtProg(130)===0.5&&tgtProg(200)===1&&tgtProg(90)===0||'tgt');
+ T('norm keeps m5 and h1 momentum from DexScreener',()=>{const n=norm({chainId:'solana',baseToken:{address:'M',symbol:'S'},priceUsd:'1',liquidity:{usd:9},volume:{h1:1},txns:{h1:{buys:1,sells:2}},priceChange:{m5:3.5,h1:-2,h24:9},pairCreatedAt:Date.now(),pairAddress:'P'});return n.m5===3.5&&n.h1===-2&&n.chg===9||JSON.stringify(n)});
+ T('momentum: stronger recent move breaks ties inside a tier',()=>{const now=Date.now();const Wt={T1:{score:{proven:false,backtest:1}},T2:{score:{proven:false,backtest:1}}};const buys=new Map([['X',[{w:'T1',usd:50,t:now}]],['Y',[{w:'T2',usd:50,t:now}]]]);const lst=[mk('X',{m5:1,h1:2}),mk('Y',{m5:8,h1:12})];const o=recruit(newBook(),Wt,buys,lst,now);return o[0].c.mint==='Y'||JSON.stringify(o.map(x=>x.c.mint))});
+ T('autopsy: bar check names exactly the failing criteria',()=>{const c=barCheck({closed:2,winRate:0.8,backtest:-1});return c.length===3&&!c[0][1]&&c[1][1]&&!c[2][1]&&barCheck({closed:3,winRate:0.6,backtest:0.01}).every(x=>x[1])||JSON.stringify(c)});
+ T('autopsy: hold time recorded per closed round',()=>{const s=scoreWallet([sw('A','buy',1,100,1000),sw('A','sell',1.5,100,61000)]);return s.trades.length===1&&s.trades[0].hold===60000||JSON.stringify(s.trades)});
+ T('churn: median hold under a minute across 5+ rounds is bot-like',()=>{const t=h=>({hold:h});const fast=[1,2,3,4,5].map(()=>t(30000)),slow=[1,2,3,4,5].map(()=>t(300000));return churnFlag(fast)===true&&churnFlag(slow)===false&&churnFlag([t(1000)])===false||'churn'});
+ T('radar: feed flattens all mints, newest first, capped',()=>{const b=new Map([['A',[{w:'w1',usd:9,t:5}]],['B',[{w:'w2',usd:8,t:9},{w:'w3',usd:7,t:7}]]]);const f=radarFeed(b,2);return f.length===2&&f[0].t===9&&f[1].t===7&&radarFeed(b,10).length===3||JSON.stringify(f)});
+ T('radar: each wallet-mint pair kept separately',()=>{const b=new Map([['A',[{w:'w1',usd:9,t:5},{w:'w2',usd:9,t:6}]]]);const f=radarFeed(b,10);return f.length===2&&f[0].w==='w2'&&f[0].mint==='A'||JSON.stringify(f)});
+ T('break-even: sell at entry*1.07 nets exactly $0',()=>{const b=newBook();buyIn(b,mk('A'),null,'t');const p=b.pos[0];return near(breakEven(p),1.07,1e-9)&&near(sellOut(b,{},p,breakEven(p),'t'),0,1e-9)||'be'});
+ T('tooHot: a vertical 5-minute candle waits, cooler coin is taken',()=>{const Wt={P1:{score:{proven:true,backtest:9}}};const buys=new Map([['X',[{w:'P1',usd:500,t:Date.now()}]]]);const o=recruit(newBook(),Wt,buys,[mk('X',{m5:45}),mk('Y',{m5:10})],Date.now());return o.length===1&&o[0].c.mint==='Y'||JSON.stringify(o.map(x=>x.c.mint))});
+ T('scorecard: groups by exit reason and entry source with net pnl',()=>{const d=[{why:'1.5x take profit',src:'proven wallet',pnl:4.3},{why:'rug guard: liquidity pulled',src:'buy-pressure fill (no wallet)',pnl:-4.7},{why:'rug guard: dumped with no buyers',src:'testing wallet',pnl:-4.7}];const sc=scorecard(d);const w=Object.fromEntries(sc.byWhy),v=Object.fromEntries(sc.bySrc);return w['1.5x take profit'].n===1&&w['rug guard (any)'].n===2&&Math.abs(w['rug guard (any)'].net+9.4)<1e-9&&v['proven wallet'].won===1&&v['no-wallet fill'].n===1||JSON.stringify(sc)});
+ T('scorecard: empty book gives empty tables',()=>{const sc=scorecard([]);return sc.byWhy.length===0&&sc.bySrc.length===0||'empty'});
+ T('refresh: stale wallets re-queued, followed whales first, capped at 2',()=>{const now=Date.now();const Wt={WF:{score:{proven:true},scoredAt:now-3700000},W2:{score:{proven:true},scoredAt:now-7200000},W3:{score:{proven:true},scoredAt:now-7200000},W4:{score:{proven:true},scoredAt:now}};const q0=scoreQ.length;const pick=refreshStale(Wt,{pos:[{whale:'WF'}]},now);const r=pick.length===2&&pick[0]==='WF'&&!pick.includes('W4');const inside=scoreQ.length-q0;scoreQ.length=q0;return r&&inside===2||JSON.stringify(pick)});
+ T('refresh: fresh scores and empty books are left alone',()=>{const now=Date.now();const q0=scoreQ.length;const r=refreshStale({W1:{score:{proven:true},scoredAt:now-60000}},{pos:[]},now);const ok=r.length===0&&scoreQ.length===q0;scoreQ.length=q0;return ok||'fresh'});
+ T('guardChip: near-guard red, drop neutral, growth green, steady and missing handled',()=>{const g1=guardChip({liq0:10000},{liq:6500}),g2=guardChip({liq0:10000},{liq:9000}),g3=guardChip({liq0:10000},{liq:11000}),g4=guardChip({liq0:10000},{liq:10000}),g5=guardChip({},{liq:5}),g6=guardChip({liq0:10000},{liq:0});return g1.k==='dn'&&g1.t.indexOf('near rug guard')>-1&&g2.k===''&&g2.t==='pool -10%'&&g3.k==='up'&&g4.t==='pool steady'&&g5===null&&g6===null||JSON.stringify([g1,g2,g3,g4,g5,g6])});
+ T('trail: updates max/min/last only inside the 6h watch window',()=>{const now=Date.now();const tr=[{mint:'M',px0:1,max:1,min:1,last:1,t:now-1000},{mint:'X',px0:1,max:1,min:1,last:1,t:now-25200000}];const m=new Map([['M',{px:1.4}],['X',{px:9}]]);const n=updateTrails(tr,m,now);return n===1&&tr[0].max===1.4&&tr[0].last===1.4&&tr[1].last===1||JSON.stringify(tr)});
+ T('trailStats: groups by exit reason with median after and peak',()=>{const now=Date.now();const st=trailStats([{why:'1.5x take profit',px0:1,max:2,last:1.5,t:now-1000,chk:now},{why:'1.5x take profit',px0:1,max:1.2,last:0.9,t:now-2000,chk:now},{why:'rug guard: liquidity pulled',px0:1,max:1.1,last:0.4,t:now-3000,chk:now}],now);const tp=st.find(x=>x.why==='1.5x take profit');return st.length===2&&tp.n===2&&Math.abs(tp.medAfter+0.1)<1e-9&&Math.abs(tp.medPeak-0.2)<1e-9||JSON.stringify(st)});
+ T('bagChip: trimming and dumping down, adding up, holding neutral, empty and measuring handled, no wallet null',()=>{const b1=bagChip({whale:'W',wBal0:100,wBal:70}),b2=bagChip({whale:'W',wBal0:100,wBal:130}),b3=bagChip({whale:'W',wBal0:100,wBal:98}),b4=bagChip({whale:'W',wBal0:100,wBal:1}),b5=bagChip({whale:'W'}),b6=bagChip({wBal0:1,wBal:1}),b7=bagChip({whale:'W',wBal0:100,wBal:40});return b1.k==='dn'&&b2.k==='up'&&b3.k===''&&b4.k==='dn'&&b5.t.indexOf('measuring')>-1&&b6===null&&b7.k==='dn'||JSON.stringify([b1,b2,b3,b4,b5,b6,b7])});
+ T('bagChip is information only: verdict ignores whale bag fields',()=>{const p={mint:'M',entry:1,last:1,t:Date.now(),wBal0:100,wBal:1};const c={mint:'M',px:1,liq:9e5,b:5,s:1,m5:0,h1:0,chg:0};const v1=verdict(p,c,new Map());const p2=Object.assign({},p);delete p2.wBal0;delete p2.wBal;const v2=verdict(p2,c,new Map());return JSON.stringify(v1)===JSON.stringify(v2)||'verdict changed'});
+ T('pressure: sellers 3:1 flagged, buyers 3:1 flagged, even flow neutral, no data null',()=>{const p1=pressure({b5:1,s5:4}),p2=pressure({b5:6,s5:2}),p3=pressure({b5:2,s5:2}),p4=pressure({b5:0,s5:0}),p5=pressure({});return p1.k==='dn'&&p2.k==='up'&&p3.k===''&&p4===null&&p5===null||JSON.stringify([p1,p2,p3,p4,p5])});
+ T('norm keeps 5-minute buy and sell counts',()=>{const n=norm({chainId:'solana',baseToken:{address:'M',symbol:'S'},priceUsd:'1',liquidity:{usd:9},volume:{h1:1},txns:{h1:{buys:1,sells:2},m5:{buys:7,sells:3}},priceChange:{m5:1,h1:2,h24:3},pairCreatedAt:Date.now(),pairAddress:'P'});return n.b5===7&&n.s5===3||JSON.stringify(n)});
+ /* queue and settings helpers */
+ T('queue: higher priority first, then first-come',()=>{const q=sortQ([{prio:1,n:0},{prio:5,n:2},{prio:5,n:1},{prio:3,n:3}]);return q.map(x=>x.n).join()==='1,2,3,0'||q.map(x=>x.n).join()});
+ T('queue: 429 backoff grows, caps at 6s, calms down',()=>{let b=0;for(let i=0;i<12;i++)b=nextBoost(b,450);return b===6000&&calmBoost(1000,450)<1000&&calmBoost(100,450)===450||b});
+ T('rpc url: https only; host shown without key',()=>okUrl('https://x.example.com/?api-key=SECRET')&&!okUrl('http://x.example.com')&&!okUrl('javascript:1')&&hostOf('https://x.example.com/?api-key=SECRET')==='x.example.com'||'url');
+ T('links hit DexScreener and GMGN',()=>{const h=links({mint:'MM',pair:'PP'});return /dexscreener\.com\/solana\/PP/.test(h)&&/gmgn\.ai\/sol\/token\/MM/.test(h)||h});
+ T('esc neutralises markup',()=>esc('<i>"x"</i>')==='&lt;i&gt;&quot;x&quot;&lt;/i&gt;'||'esc');
+ const p=out.filter(x=>x[0]).length;return p+'/'+out.length+(p<out.length?'\n'+out.filter(x=>!x[0]).map(x=>x[1]).join('\n'):'')}
+/* ---------- boot ---------- */
+paint();
+if(location.hash!=='#t'){setTimeout(cycle,1500);setInterval(cycle,90000);setInterval(()=>{if(B().pos.length){patrol();paint()}},8000);setInterval(()=>{scoreQ.length&&scoreLoop()},15000)}
+</script><script>try{if(location.hash==='#t'){document.title='ST:'+tests().replace(/\n/g,' | ')}}catch(e){document.title='STERR:'+e.message}</script></body></html>
