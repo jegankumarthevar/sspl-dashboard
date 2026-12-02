@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SOMU Arcade | pixel party whale desk</title>
+<style>
+:root{--bg:#1a1033;--pn:#2b1b52;--ln:#5b3fa8;--tx:#f4eaff;--dim:#a995d6;--g:#4dff9b;--r:#ff4d6d;--y:#ffe14d;--c:#4dd8ff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font:13px/1.35 "Courier New",ui-monospace,monospace;min-height:100vh;padding-bottom:78px;
+ background-image:linear-gradient(#ffffff08 1px,transparent 1px);background-size:100% 4px}
+header{padding:10px 12px;border-bottom:4px solid var(--ln);background:var(--pn);display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:4}
+header h1{font-size:17px;letter-spacing:2px;color:var(--y);flex:1;text-shadow:2px 2px 0 #000}
+.coins{font-weight:bold;color:var(--y);border:3px solid var(--y);padding:2px 8px}
+#stat{padding:6px 12px;color:var(--dim);font-size:11px}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 12px 10px}
+.box{border:3px solid var(--ln);background:var(--pn);padding:6px 8px;box-shadow:3px 3px 0 #000}
+.box small{display:block;color:var(--dim);font-size:10px;text-transform:uppercase}.box b{font-size:15px}
+.party{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px}
+.slot{border:3px solid var(--ln);background:var(--pn);padding:8px;box-shadow:3px 3px 0 #000;position:relative;min-height:176px}
+.slot.empty{border-style:dashed;color:var(--dim);display:grid;place-items:center;text-align:center;min-height:176px;opacity:.7}
+.slot canvas{width:48px;height:48px;image-rendering:pixelated;background:#000;border:2px solid var(--ln);display:block}
+.slot h3{font-size:15px;margin:4px 0 2px;color:var(--c)}
+.lbl{font-size:10px;color:var(--dim);display:flex;justify-content:space-between;margin-top:4px}
+.bar{height:9px;background:#000;border:2px solid var(--ln)}
+.bar i{display:block;height:100%}
+.hp i{background:var(--r)}.xp i{background:var(--g)}
+.pl{position:absolute;right:8px;top:8px;font-weight:bold}
+.up{color:var(--g)}.dn{color:var(--r)}
+.lk,.bt{display:inline-block;margin:5px 4px 0 0;padding:3px 7px;border:2px solid var(--c);color:var(--c);background:#000;font:bold 11px "Courier New",monospace;text-decoration:none}
+.bt{border-color:var(--y);color:var(--y)}.bt.red{border-color:var(--r);color:var(--r)}
+.row{margin:0 12px 8px;border:3px solid var(--ln);background:var(--pn);padding:8px;display:flex;justify-content:space-between;gap:8px;box-shadow:3px 3px 0 #000}
+.row small{display:block;color:var(--dim)}
+.note{margin:10px 12px;border:3px dashed var(--ln);padding:10px;color:var(--dim)}
+h2.sec{padding:8px 12px 6px;color:var(--y);letter-spacing:1px;font-size:12px;text-transform:uppercase}
+nav{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:4px solid var(--ln);display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;background:var(--pn);color:var(--tx);border:3px solid var(--ln);padding:9px 0;font:bold 12px "Courier New",monospace}
+nav button.on{background:var(--y);color:#000;border-color:var(--y)}
+dialog{border:4px solid var(--ln);background:var(--bg);color:var(--tx);width:100%;max-width:520px;margin:auto auto 0;padding:14px;max-height:88vh;overflow:auto;font:13px "Courier New",monospace}
+dialog::backdrop{background:#000b}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+</style></head><body>
+<header><h1>★ SOMU ARCADE</h1><span class="coins" id="eq">$110.00</span></header>
+<div id="stat">booting…</div>
+<main id="main"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+/* SOMU Arcade: every position is a pixel hero. HP = distance to the rug-guard stop, XP = progress to 1.5x.
+   Engine is a closure (makeDesk) fed by an async-generator ticker. No classes, no reducer, no Proxy. */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>(n<0?'-':'')+'$'+Math.abs(n).toFixed(2);
+const px=n=>{n=+n;return n<0.01?'$'+n.toPrecision(3):usd(n)};
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000);return s<60?Math.floor(s)+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h'};
+const R={book:110,slot:10,fee:0.35,min:5,max:10,tp:1.5,whaleUsd:120,liqDrop:0.4,dumpPx:0.4,minLiq:8000};
+const dsU=c=>'https://dexscreener.com/solana/'+encodeURIComponent(c.pair||c.mint);
+const gmU=c=>'https://gmgn.ai/sol/token/'+encodeURIComponent(c.mint);
+const links=c=>'<a class="lk" target="_blank" rel="noopener" href="'+dsU(c)+'">DexScreener</a><a class="lk" target="_blank" rel="noopener" href="'+gmU(c)+'">GMGN</a>';
+function makeDesk(key,store){
+ const st={cash:R.book,fees:0,pos:[],log:[],guild:{}},buys=new Map(),sells=new Map(),mkt=new Map(),subs=[];
+ try{const j=JSON.parse(store.getItem(key)||'null');if(j&&Array.isArray(j.pos))Object.assign(st,j)}catch(e){}
+ const save=()=>{try{store.setItem(key,JSON.stringify({...st,log:st.log.slice(0,150)}))}catch(e){}};
+ const poke=()=>subs.forEach(f=>f());
+ const hpOf=p=>Math.max(0,Math.min(1,((p.last/p.entry)-(1-R.dumpPx))/R.dumpPx));
+ const xpOf=p=>Math.max(0,Math.min(1,(p.last/p.entry-1)/(R.tp-1)));
+ const worth=p=>R.slot*p.last/p.entry;
+ const api={st,buys,sells,mkt,hpOf,xpOf,worth,
+  on:f=>subs.push(f),poke,
+  equity:()=>st.cash+st.pos.reduce((a,p)=>a+worth(p),0),
+  risky:c=>c.liq<R.minLiq||c.ageH<0.2||(c.b+c.s>40&&c.s>c.b*2),
+  heat(mint,now){const a=(buys.get(mint)||[]).filter(x=>now-x.t<1800000);return{wallets:[...new Set(a.map(x=>x.w))],usd:a.reduce((z,x)=>z+x.usd,0)}},
+  enter(c,whale,src){
+   if(st.pos.length>=R.max||st.cash<R.slot+R.fee||!(c.px>0)||st.pos.some(p=>p.mint===c.mint))return false;
+   st.cash-=R.slot+R.fee;st.fees+=R.fee;
+   st.pos.push({id:Date.now()+':'+c.mint,mint:c.mint,pair:c.pair,sym:c.sym,entry:c.px,last:c.px,liq0:c.liq,t:Date.now(),whale:whale||null,src});
+   if(whale&&whale!=='volume-proxy')(st.guild[whale]=st.guild[whale]||{calls:0,won:0}).open=c.mint;
+   save();poke();return true},
+  leave(p,price,why){
+   if(!st.pos.includes(p))return null;
+   const back=R.slot*price/p.entry-R.fee,pnl=back-R.slot-R.fee;
+   st.cash+=back;st.fees+=R.fee;st.pos=st.pos.filter(x=>x!==p);
+   st.log.unshift({sym:p.sym,mint:p.mint,pair:p.pair,why,pnl,t:Date.now()});
+   const w=p.whale&&st.guild[p.whale];if(w){w.calls++;if(pnl>0)w.won++;delete w.open}
+   save();poke();return pnl},
+  verdict(p,c){
+   const r=c.px/p.entry;
+   if(p.liq0>0&&c.liq<=p.liq0*(1-R.liqDrop))return{sell:true,why:'rug guard: liquidity pulled'};
+   if(r<=1-R.dumpPx&&c.b===0&&c.s>0)return{sell:true,why:'rug guard: dumped with no buyers'};
+   if(r>=R.tp)return{sell:true,why:'1.5x take profit'};
+   const ws=p.whale&&sells.get(p.mint+'|'+p.whale);
+   if(ws&&ws>=p.t)return r>1?{sell:true,why:'whale exited in profit'}:{sell:false,note:'whale exited at a loss, holding'};
+   return{sell:false}},
+  patrol(){let n=0;for(const p of [...st.pos]){const c=mkt.get(p.mint);if(!c)continue;p.last=c.px;const v=api.verdict(p,c);if(v.sell){api.leave(p,c.px,v.why);n++}}save();poke();return n},
+  recruit(list,now){
+   const held=new Set(st.pos.map(p=>p.mint)),room=Math.min(R.max-st.pos.length,Math.floor(st.cash/(R.slot+R.fee)));
+   const ok=list.filter(c=>!held.has(c.mint)&&c.px>0&&!api.risky(c)).map(c=>({c,h:api.heat(c.mint,now)}));
+   const led=ok.filter(x=>x.h.wallets.length).sort((a,b)=>b.h.wallets.length-a.h.wallets.length||b.h.usd-a.h.usd).slice(0,room).map(x=>({c:x.c,whale:x.h.wallets[0],src:x.h.wallets.length>1?'2+ whales':'whale'}));
+   const need=Math.max(0,R.min-st.pos.length-led.length);
+   if(need)ok.filter(x=>!x.h.wallets.length&&x.c.b>x.c.s*1.2).sort((a,b)=>(b.c.b-b.c.s)-(a.c.b-a.c.s)).slice(0,Math.min(need,room-led.length)).forEach(x=>led.push({c:x.c,whale:null,src:'buy pressure'}));
+   return led},
+  reset(){st.cash=R.book;st.fees=0;st.pos=[];st.log=[];st.guild={};save();poke()}};
+ return api}
+/* ---- data ---- */
+let rpcUp=null,statText='booting…';
+async function rpc(m,p){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),9000);try{const r=await fetch('https://api.mainnet-beta.solana.com',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({jsonrpc:'2.0',id:1,method:m,params:p})});const j=await r.json();if(j.error)throw 0;rpcUp=true;return j.result}catch(e){rpcUp=false;throw e}finally{clearTimeout(to)}}
+const jget=u=>fetch(u).then(r=>r.json());
+const norm=p=>{const h=(p.txns||{}).h1||{};return{mint:p.baseToken.address,sym:p.baseToken.symbol||'?',px:+p.priceUsd||0,liq:(p.liquidity||{}).usd||0,vol:(p.volume||{}).h1||0,b:h.buys||0,s:h.sells||0,ageH:(Date.now()-(p.pairCreatedAt||Date.now()))/36e5,pair:p.pairAddress}};
+async function pull(){
+ const [a,b]=await Promise.all([jget('https://api.dexscreener.com/token-boosts/top/v1').catch(()=>[]),jget('https://api.dexscreener.com/token-profiles/latest/v1').catch(()=>[])]);
+ const ids=[...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])].filter(x=>x.chainId==='solana').map(x=>x.tokenAddress))].slice(0,30);
+ if(!ids.length)return[];
+ const j=await jget('https://api.dexscreener.com/latest/dex/tokens/'+ids.join(',')),best=new Map();
+ (j.pairs||[]).forEach(p=>{if(p.chainId!=='solana'||!p.baseToken)return;const o=best.get(p.baseToken.address);if(!o||((p.liquidity||{}).usd||0)>((o.liquidity||{}).usd||0))best.set(p.baseToken.address,p)});
+ return[...best.values()].map(norm)}
+async function follow(d,c){
+ if(rpcUp===false)return;
+ try{const sg=await rpc('getSignaturesForAddress',[c.pair,{limit:10}]);
+  for(const g of (sg||[]).slice(0,5)){
+   const t=await rpc('getTransaction',[g.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}]),m=t&&t.meta;if(!m||m.err)continue;
+   const at=(t.blockTime||Date.now()/1000)*1000,pre=m.preTokenBalances||[],post=m.postTokenBalances||[];
+   const owners=new Set([...pre,...post].filter(x=>x.mint===c.mint).map(x=>x.owner));
+   const amt=(arr,o)=>arr.filter(x=>x.mint===c.mint&&x.owner===o).reduce((z,x)=>z+((x.uiTokenAmount||{}).uiAmount||0),0);
+   owners.forEach(o=>{const dl=amt(post,o)-amt(pre,o),u=Math.abs(dl)*c.px;if(!o||u<R.whaleUsd)return;
+    if(dl>0){const l=d.buys.get(c.mint)||[];if(!l.some(x=>x.w===o&&Math.abs(x.t-at)<2000)){l.push({w:o,usd:u,t:at});d.buys.set(c.mint,l.slice(-20))}}
+    else{const k=c.mint+'|'+o;if(!(d.sells.get(k)>=at))d.sells.set(k,at)}})}
+ }catch(e){}}
+/* async-generator ticker: yields once per scan round, with a wait between rounds */
+async function* ticker(everyMs){while(true){yield Date.now();await new Promise(r=>setTimeout(r,everyMs))}}
+let scanning=false;
+async function round(){
+ if(scanning)return;scanning=true;setStat('scanning…');
+ try{const list=(await pull()).filter(c=>c.liq>=R.minLiq&&c.ageH<72&&c.px>0);list.forEach(c=>desk.mkt.set(c.mint,c));
+  const lead=[...list].sort((a,b)=>(b.b-b.s)-(a.b-a.s)).slice(0,5),mine=desk.st.pos.filter(p=>p.whale).map(p=>desk.mkt.get(p.mint)).filter(Boolean).slice(0,3);
+  for(const c of [...lead,...mine])await follow(desk,c);
+  if(rpcUp===false)list.forEach(c=>{if(c.vol>=40000&&c.b>c.s*1.5&&!(desk.buys.get(c.mint)||[]).length)desk.buys.set(c.mint,[{w:'volume-proxy',usd:c.vol/4,t:Date.now()}])});
+  const out=desk.patrol(),picks=desk.recruit(list,Date.now());picks.forEach(x=>desk.enter(x.c,x.whale,x.src));
+  setStat((rpcUp===false?'RPC down, volume proxy (not whales) · ':'whale trail live · ')+list.length+' coins · +'+picks.length+' recruited'+(out?' · '+out+' left':''));
+ }catch(e){setStat('scan failed, retrying')}
+ scanning=false}
+(async()=>{await new Promise(r=>setTimeout(r,1500));if(location.hash==='#t')return;for await(const _ of ticker(80000)){await round()}})();
+setInterval(()=>{if(location.hash!=='#t'&&desk.st.pos.length)desk.patrol()},6000);
+/* ---- UI ---- */
+const desk=makeDesk('arcade_v1',localStorage);let tab='party';
+function setStat(t){statText=t;const s=$('#stat');if(s)s.textContent=t}
+function sprite(cv,seed){
+ const g=cv.getContext('2d');cv.width=8;cv.height=8;let h=7;for(const ch of seed)h=(h*31+ch.charCodeAt(0))>>>0;
+ const hue=h%360;g.clearRect(0,0,8,8);let x=h;
+ for(let y=0;y<8;y++)for(let i=0;i<4;i++){x=(x*1103515245+12345)>>>0;if((x>>>16)&1||(y>2&&y<5&&i<2)){g.fillStyle='hsl('+((hue+y*8)%360)+',85%,'+(55+(y%3)*8)+'%)';g.fillRect(i,y,1,1);g.fillRect(7-i,y,1,1)}}
+ g.fillStyle='#fff';g.fillRect(2,2,1,1);g.fillRect(5,2,1,1)}
+function slotHtml(p){
+ const pl=desk.worth(p)-R.slot,hp=desk.hpOf(p),xp=desk.xpOf(p),c=desk.mkt.get(p.mint)||{mint:p.mint,pair:p.pair};
+ return '<div class="slot" data-m="'+esc(p.mint)+'"><span class="pl '+(pl>=0?'up':'dn')+'">'+(pl>=0?'+':'')+pl.toFixed(2)+'</span><canvas data-s="'+esc(p.sym+p.mint)+'"></canvas><h3>'+esc(p.sym)+'</h3>'
+  +'<div class="lbl"><span>HP (rug stop)</span><span>'+(hp*100).toFixed(0)+'%</span></div><div class="bar hp"><i style="width:'+(hp*100).toFixed(0)+'%"></i></div>'
+  +'<div class="lbl"><span>XP (to 1.5x)</span><span>'+(xp*100).toFixed(0)+'%</span></div><div class="bar xp"><i style="width:'+(xp*100).toFixed(0)+'%"></i></div>'
+  +'<div class="lbl"><span>'+esc(p.whale?'whale '+p.whale.slice(0,4):'fill')+'</span><span>'+ago(p.t)+'</span></div>'+links(c)+'</div>'}
+function viewParty(){
+ const s=desk.st,e=desk.equity();
+ let h='<div class="hud"><div class="box"><small>Equity</small><b class="'+(e>=R.book?'up':'dn')+'">'+usd(e)+'</b></div><div class="box"><small>Cash</small><b>'+usd(s.cash)+'</b></div><div class="box"><small>Party</small><b>'+s.pos.length+'/'+R.max+'</b></div></div>';
+ h+='<h2 class="sec">Party · min 5 · max 10 · tap a hero</h2><div class="party">'+s.pos.map(slotHtml).join('');
+ for(let i=s.pos.length;i<Math.max(R.min,s.pos.length);i++)h+='<div class="slot empty">EMPTY SLOT<br>desk is recruiting</div>';
+ h+='</div>';$('#main').innerHTML=h;
+ $('#main').querySelectorAll('canvas[data-s]').forEach(cv=>sprite(cv,cv.dataset.s));
+ $('#main').querySelectorAll('.slot[data-m]').forEach(el=>el.onclick=ev=>{if(ev.target.closest('a'))return;sheet(el.dataset.m)})}
+function viewLog(){const s=desk.st;$('#main').innerHTML='<h2 class="sec">Quest log</h2>'+(s.log.length?s.log.slice(0,60).map(x=>'<div class="row" data-m="'+esc(x.mint)+'"><div><b>'+esc(x.sym)+'</b><small>'+esc(x.why)+' · '+ago(x.t)+' ago</small></div><b class="'+(x.pnl>=0?'up':'dn')+'">'+(x.pnl>=0?'+':'')+usd(x.pnl)+'</b></div>').join(''):'<div class="note">No quests finished yet.</div>');
+ $('#main').querySelectorAll('.row[data-m]').forEach(r=>r.onclick=()=>sheet(r.dataset.m))}
+function viewGuild(){const g=Object.entries(desk.st.guild);$('#main').innerHTML='<h2 class="sec">Whale guild</h2>'+(g.length?g.map(([w,v])=>'<div class="row"><div><b>'+esc(w.slice(0,6))+'…'+esc(w.slice(-4))+'</b><small>'+v.calls+' done · '+v.won+' in profit'+(v.open?' · in a trade':'')+'</small></div><a class="lk" target="_blank" rel="noopener" href="https://gmgn.ai/sol/address/'+encodeURIComponent(w)+'">GMGN</a></div>').join(''):'<div class="note">No whale-led entries yet.</div>')}
+function viewHelp(){$('#main').innerHTML='<div class="note" style="border-style:solid;color:var(--tx)">$110 book · $10 per coin · $0.70 round-trip fee · whale-led entries first · exit only when the followed whale sells in profit, or at 1.5x · a whale loss exit is never copied · rug guard first (liquidity down 40% from entry, or a dump with no buyers) · min 5, max 10.<br><br>Paper only. The desk runs only while this page is open.</div><div style="margin:0 12px"><button class="bt" id="bT">RUN SELF-TEST</button><button class="bt red" id="bR">RESET $110</button></div><pre id="tout" style="margin:10px 12px;white-space:pre-wrap;font-size:11px"></pre>';
+ $('#bT').onclick=()=>{$('#tout').textContent=tests()};$('#bR').onclick=()=>{if(confirm('Reset to $110?'))desk.reset()}}
+const TABS=[['party','Party',viewParty],['log','Log',viewLog],['guild','Guild',viewGuild],['help','Help',viewHelp]];
+function render(){
+ const e=desk.equity();$('#eq').textContent=usd(e);
+ $('#nav').innerHTML=TABS.map(t=>'<button data-t="'+t[0]+'" class="'+(t[0]===tab?'on':'')+'">'+t[1]+'</button>').join('');
+ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+ if($('#dlg').open||tab==='help')return;(TABS.find(t=>t[0]===tab)||TABS[0])[2]()}
+function sheet(mint){
+ const p=desk.st.pos.find(x=>x.mint===mint),h=desk.st.log.find(x=>x.mint===mint),c=desk.mkt.get(mint)||{mint,pair:(p||h||{}).pair,sym:(p||h||{}).sym};
+ const r=p?p.last/p.entry:null,ht=desk.heat(mint,Date.now()),kv=(k,v)=>'<div class="box"><small>'+k+'</small><b>'+v+'</b></div>',d=$('#dlg');
+ d.innerHTML='<h3 style="font-size:18px;color:var(--y)">'+esc(c.sym||'?')+'</h3><div style="font-size:10px;word-break:break-all;color:var(--dim);margin:4px 0 6px">'+esc(mint)+'</div>'+links(c)
+  +'<div class="g2">'+kv('Price',px(c.px||(p?p.last:0)))+kv('Liquidity',usd(c.liq||0))+kv('1h volume',usd(c.vol||0))+kv('1h buys / sells',(c.b||0)+' / '+(c.s||0))
+  +kv('Age',c.ageH!=null?c.ageH.toFixed(1)+'h':'n/a')+kv('Rug check',c.liq!=null?(desk.risky(c)?'<span class="dn">risky</span>':'<span class="up">clear</span>'):'n/a')
+  +(p?kv('Entry',px(p.entry))+kv('P&amp;L',(r>=1?'+':'')+usd(R.slot*(r-1)))+kv('1.5x target',px(p.entry*R.tp))+kv('Rug-guard liq',usd(p.liq0*(1-R.liqDrop)))+kv('Entered via',esc(p.whale?p.whale.slice(0,8)+'…':p.src))+kv('Held',ago(p.t)):'')
+  +'</div><div style="color:var(--dim)">Whale buys (30m): '+ht.wallets.length+' wallet(s), '+usd(ht.usd)+'</div><div style="margin-top:8px">'+(p?'<button class="bt red" id="sn">SELL NOW</button>':'')+'<button class="bt" id="cl">CLOSE</button></div>';
+ d.showModal();$('#cl').onclick=()=>{d.close();render()};const s=$('#sn');if(s)s.onclick=()=>{desk.leave(p,p.last,'manual sell');d.close();render()}}
+let q=false;desk.on(()=>{if(!q){q=true;requestAnimationFrame(()=>{q=false;render()})}});
+/* ---- tests: each uses a throwaway desk on an in-memory store ---- */
+function tests(){
+ const out=[],T=(n,f)=>{try{const r=f();out.push([r===true,n+(r===true?'':' -> '+r)])}catch(e){out.push([false,n+' threw '+e.message])}};
+ const mem=()=>{const m={};return{getItem:k=>m[k]||null,setItem:(k,v)=>{m[k]=v}}};
+ const D=()=>makeDesk('t',mem()),mk=(m,o)=>Object.assign({mint:m,sym:m,px:1,liq:30000,vol:50000,b:80,s:30,ageH:5,pair:'P'+m},o||{});
+ const near=(a,b)=>Math.abs(a-b)<1e-9;
+ T('book starts at $110',()=>D().equity()===110||'eq');
+ T('enter costs $10 + $0.35',()=>{const d=D();d.enter(mk('A'),null,'t');return near(d.st.cash,99.65)||d.st.cash});
+ T('flat round trip costs exactly $0.70',()=>{const d=D();d.enter(mk('A'),null,'t');d.leave(d.st.pos[0],1,'t');return near(d.st.cash,109.3)&&near(d.st.fees,0.7)||d.st.cash});
+ T('1.5x nets +$4.30',()=>{const d=D();d.enter(mk('A'),null,'t');const p=d.st.pos[0];if(!d.verdict(p,mk('A',{px:1.5})).sell)return'no sell';return near(d.leave(p,1.5,'tp'),4.3)||'pnl'});
+ T('max 10 in the party',()=>{const d=D();for(let i=0;i<14;i++)d.enter(mk('C'+i),null,'t');return d.st.pos.length===10||d.st.pos.length});
+ T('same coin cannot join twice',()=>{const d=D();d.enter(mk('A'),null,'t');return d.enter(mk('A'),null,'t')===false||'dup'});
+ T('leave on a gone position is a no-op',()=>{const d=D();d.enter(mk('A'),null,'t');const p=d.st.pos[0];d.leave(p,1,'t');const c=d.st.cash;return d.leave(p,1,'t')===null&&d.st.cash===c||'double sell'});
+ T('whale profit exit followed',()=>{const d=D();d.enter(mk('A'),'W1','whale');d.sells.set('A|W1',Date.now()+1);return d.verdict(d.st.pos[0],mk('A',{px:1.2})).sell===true||'held'});
+ T('whale loss exit NOT followed',()=>{const d=D();d.enter(mk('A'),'W1','whale');d.sells.set('A|W1',Date.now()+1);const v=d.verdict(d.st.pos[0],mk('A',{px:0.9}));return v.sell===false&&/loss/.test(v.note)||JSON.stringify(v)});
+ T('whale sell before our entry ignored',()=>{const d=D();d.sells.set('A|W1',Date.now()-60000);d.enter(mk('A'),'W1','whale');return d.verdict(d.st.pos[0],mk('A',{px:1.2})).sell===false||'stale'});
+ T('rug guard is relative to entry liquidity',()=>{const d=D();d.enter(mk('A',{liq:100000}),null,'t');const p=d.st.pos[0];return d.verdict(p,mk('A',{liq:55000})).sell===true&&d.verdict(p,mk('A',{liq:80000})).sell===false||'bad'});
+ T('rug guard outranks whale profit and TP',()=>{const d=D();d.enter(mk('A',{liq:100000}),'W1','whale');d.sells.set('A|W1',Date.now()+1);return /rug/.test(d.verdict(d.st.pos[0],mk('A',{px:1.6,liq:10000})).why)||'order'});
+ T('recruit skips risky coins',()=>D().recruit([mk('R1',{liq:2000}),mk('R2',{b:3,s:90}),mk('R3',{ageH:0.05})],Date.now()).length===0||'took rug');
+ T('recruit tops up to min 5',()=>{const l=[];for(let i=0;i<8;i++)l.push(mk('F'+i,{b:120,s:10}));return D().recruit(l,Date.now()).length===5||'n'});
+ T('two-whale coin ranks first',()=>{const d=D();d.buys.set('H',[{w:'x',usd:500,t:Date.now()},{w:'y',usd:400,t:Date.now()}]);const p=d.recruit([mk('P1',{b:300,s:10}),mk('H')],Date.now());return p[0].c.mint==='H'&&p[0].src==='2+ whales'||'rank'});
+ T('whale buys older than 30m ignored',()=>{const d=D();d.buys.set('H',[{w:'x',usd:500,t:Date.now()-3600000}]);return d.heat('H',Date.now()).wallets.length===0||'stale'});
+ T('HP falls toward the rug stop, XP rises toward 1.5x',()=>{const d=D();const p={entry:1,last:0.8},q={entry:1,last:1.25};return near(d.hpOf(p),0.5)&&near(d.xpOf(q),0.5)&&d.hpOf({entry:1,last:1})===1&&d.xpOf({entry:1,last:0.9})===0||'bars'});
+ T('guild scorecard records a win',()=>{const d=D();d.enter(mk('A'),'W9','whale');d.leave(d.st.pos[0],1.4,'t');return d.st.guild.W9.calls===1&&d.st.guild.W9.won===1||'guild'});
+ T('state survives a reload (same store)',()=>{const m=mem(),a=makeDesk('k',m);a.enter(mk('A'),null,'t');const b=makeDesk('k',m);return b.st.pos.length===1&&near(b.st.cash,99.65)||'lost'});
+ T('hero card carries DexScreener and GMGN links',()=>{const h=slotHtml({mint:'MM',pair:'PP',sym:'S',entry:1,last:1,t:Date.now()});return /dexscreener\.com\/solana\/PP/.test(h)&&/gmgn\.ai\/sol\/token\/MM/.test(h)||'links'});
+ T('esc neutralises markup',()=>esc('<i>"x"</i>')==='&lt;i&gt;&quot;x&quot;&lt;/i&gt;'||'esc');
+ const p=out.filter(x=>x[0]).length;return p+'/'+out.length+(p<out.length?'\n'+out.filter(x=>!x[0]).map(x=>x[1]).join('\n'):'')}
+render();setStat(statText);
+</script><script>try{if(location.hash==='#t'){document.title='ST:'+tests().replace(/\n/g,' | ')}}catch(e){document.title='STERR:'+e.message}</script></body></html>
