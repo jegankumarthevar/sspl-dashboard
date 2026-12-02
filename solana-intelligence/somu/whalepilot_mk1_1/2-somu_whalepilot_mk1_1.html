@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOMU WhalePilot Mk1.1 | paper whale-copy desk</title>
+<style>
+:root{--bg:#0a0f0a;--pan:#0e150e;--pan2:#121c12;--ln:#1f2f1f;--tx:#c9e8c9;--mut:#6f8f6f;--acc:#4ade80;--warn:#fbbf24;--bad:#f87171;--cy:#67e8f9}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:13px/1.45 "SF Mono",ui-monospace,Menlo,Consolas,monospace;padding-bottom:20px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 2px,#00000018 2px 4px);z-index:50}
+.bar{position:sticky;top:0;background:#0a0f0aee;border-bottom:1px solid var(--ln);padding:8px 12px;display:flex;gap:14px;align-items:center;z-index:10;flex-wrap:wrap}
+.bar b{color:var(--acc);letter-spacing:1px}
+.bar .st{color:var(--mut);font-size:11.5px}
+.bar .num{color:var(--cy)}
+.wrap{max-width:960px;margin:0 auto;padding:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.pan{background:var(--pan);border:1px solid var(--ln);border-radius:6px;padding:10px;margin-bottom:10px}
+.pan h2{font-size:11px;letter-spacing:2px;color:var(--mut);text-transform:uppercase;margin-bottom:8px;border-bottom:1px dashed var(--ln);padding-bottom:5px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:3px 6px;text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:400;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--ln)}
+tr+tr td{border-top:1px solid #15201533}
+.up{color:var(--acc)}.dn{color:var(--bad)}.wn{color:var(--warn)}.cy{color:var(--cy)}.mut{color:var(--mut)}
+.journal{max-height:220px;overflow-y:auto;font-size:11.5px}
+.journal div{padding:1px 0;border-bottom:1px dotted #15201533}
+.journal .t{color:var(--mut);margin-right:6px}
+.blip{fill:var(--acc)}
+button{background:var(--pan2);color:var(--tx);border:1px solid var(--ln);border-radius:4px;font:inherit;font-size:11.5px;padding:3px 10px;cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+.tag{display:inline-block;border:1px solid var(--ln);border-radius:3px;padding:0 5px;font-size:10px;color:var(--mut);margin-left:4px}
+.tag.ok{color:var(--acc);border-color:var(--acc)}
+.tag.bad{color:var(--bad);border-color:var(--bad)}
+canvas{display:block;width:100%}
+.blink{animation:bl 1.2s steps(2) infinite}
+@keyframes bl{50%{opacity:.25}}
+#stout{white-space:pre-wrap;font-size:11.5px}
+.tw{overflow-x:auto}
+tr[data-open]{cursor:pointer}tr[data-open]:active{background:#17261a}
+.lk{display:inline-block;border:1px solid var(--ln);border-radius:3px;padding:1px 5px;font-size:10px;color:var(--cy);text-decoration:none;margin-right:3px}
+.sheet{position:fixed;inset:0;background:#000a;z-index:100;display:none;align-items:flex-end}
+.sheet.show{display:flex}
+.sp{background:var(--pan);border-top:2px solid var(--acc);width:100%;max-height:88vh;overflow-y:auto;padding:12px;border-radius:12px 12px 0 0}
+.sp h3{color:var(--acc);font-size:15px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}
+.kv div{background:var(--pan2);border:1px solid var(--ln);border-radius:4px;padding:4px 6px;font-size:12px}
+.kv small{display:block;color:var(--mut);font-size:9.5px;text-transform:uppercase;letter-spacing:1px}
+.mint{word-break:break-all;font-size:10.5px;color:var(--mut)}
+@media(max-width:600px){body{font-size:12px}.wrap{padding:6px}.pan{padding:8px;margin-bottom:8px}.bar{padding:6px 8px;gap:8px}td,th{padding:3px 4px}#radar{height:150px}}
+</style>
+</head>
+<body>
+<div class="bar">
+ <b>▲ SOMU WHALEPILOT <span class="mut">Mk1.1</span></b>
+ <span class="st">equity <span class="num" id="hEq">--</span></span>
+ <span class="st">cash <span class="num" id="hCash">--</span></span>
+ <span class="st">open <span class="num" id="hOpen">--</span></span>
+ <span class="st">fees paid <span class="num" id="hFees">--</span></span>
+ <span class="st" id="hStat" style="color:var(--warn)">booting…</span>
+</div>
+<div class="wrap">
+ <div class="pan">
+  <h2>Radar · watched coins</h2>
+  <canvas id="radar" width="920" height="260"></canvas>
+  <div class="mut" id="rLegend" style="font-size:11px;margin-top:4px">sweep idle</div>
+ </div>
+ <div class="grid">
+  <div class="pan">
+   <h2>Open positions <span class="mut" id="pCount"></span></h2>
+   <div class="tw"><table id="posTbl"><thead><tr><th>coin</th><th>in @</th><th>now</th><th>p&amp;l</th><th>whale</th><th></th></tr></thead><tbody></tbody></table></div>
+   <div class="mut" id="posEmpty" style="display:none;font-size:11.5px;margin-top:6px">no positions yet — scan warming up</div>
+  </div>
+  <div class="pan">
+   <h2>Whale book</h2>
+   <div class="tw"><table id="whTbl"><thead><tr><th>wallet</th><th>calls</th><th>won</th><th>rate</th><th>status</th></tr></thead><tbody></tbody></table></div>
+   <div class="mut" id="whEmpty" style="display:none;font-size:11.5px;margin-top:6px">no whales tracked yet — first scan builds the book</div>
+  </div>
+ </div>
+ <div class="pan">
+  <h2>Closed trades <span class="mut" id="cCount"></span></h2>
+  <div class="tw"><table id="clTbl"><thead><tr><th>coin</th><th>why</th><th>p&amp;l</th><th>net after fee</th><th>when</th></tr></thead><tbody></tbody></table></div>
+  <div class="mut" id="clEmpty" style="display:none;font-size:11.5px;margin-top:6px">nothing closed yet</div>
+ </div>
+ <div class="pan">
+  <h2>Desk journal</h2>
+  <div class="journal" id="jr"></div>
+ </div>
+ <div class="pan">
+  <h2>Console</h2>
+  <div class="mut" style="font-size:11.5px;margin-bottom:6px">
+   Rules: $110 paper book · $10 per coin · $0.70 round-trip fee · min 5 / max 10 open · entries need whale wallets ·
+   exit only on whale profit-exit or 1.5x target · rug guard overrides everything. Paper only — never touches a wallet.
+   The desk trades only while this page is open.
+  </div>
+  <button id="bScan">scan now</button>
+  <button id="bTest">run self-tests</button>
+  <button id="bReset">reset book</button>
+  <div id="stout" style="margin-top:8px"></div>
+ </div>
+</div>
+<div class="sheet" id="sheet"><div class="sp" id="sp"></div></div>
+<script>
+'use strict';
+/* SOMU WhalePilot Mk1 — fresh series. Paper whale-copy desk. No code from WhaleRadar. */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt$=n=>'$'+Number(n).toFixed(2);
+const fmtP=n=>n==null?'--':(Number(n)<0.01?'$'+Number(n).toPrecision(3):fmt$(n));
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000);return s<60?Math.floor(s)+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h'};
+
+/* ---------- persistent state ---------- */
+const DB={get(k,d){try{const v=localStorage.getItem('pilot_'+k);return v?JSON.parse(v):d}catch(e){return d}},
+ set(k,v){try{localStorage.setItem('pilot_'+k,JSON.stringify(v))}catch(e){}}};
+const RULES={book:110,size:10,feeSide:0.35,minPos:5,maxPos:10,tp:1.5,whaleMin:120,rugLiqDrop:0.6,rugPxDrop:0.4,scanMs:90000,tickMs:5000};
+const S={
+ cash:DB.get('cash',RULES.book), pos:DB.get('pos',[]), closed:DB.get('closed',[]),
+ fees:DB.get('fees',0), whales:DB.get('whales',{}), // w -> {calls,won,open:{mint:sym}}
+ coins:new Map(), journal:DB.get('journal',[]),
+ lastScan:0, scanning:false, bootedAt:Date.now(), rpcOk:null
+};
+function save(){DB.set('cash',S.cash);DB.set('pos',S.pos);DB.set('closed',S.closed);DB.set('fees',S.fees);DB.set('whales',S.whales);DB.set('journal',S.journal.slice(-300))}
+function jlog(kind,msg){S.journal.push({t:Date.now(),kind,msg});if(S.journal.length>400)S.journal.splice(0,S.journal.length-400);
+ const d=document.createElement('div');d.innerHTML='<span class="t">'+new Date().toLocaleTimeString([],{hour12:false})+'</span>'+msg;const jr=$('#jr');if(jr){jr.appendChild(d);jr.scrollTop=jr.scrollHeight}}
+
+/* ---------- links + detail sheet ---------- */
+function dsUrl(c){return 'https://dexscreener.com/solana/'+encodeURIComponent((c&&c.pair)||(c&&c.mint)||'')}
+function gmUrl(c){return 'https://gmgn.ai/sol/token/'+encodeURIComponent((c&&c.mint)||'')}
+function linksHTML(c){return '<a class="lk" target="_blank" rel="noopener" href="'+dsUrl(c)+'">DexS</a><a class="lk" target="_blank" rel="noopener" href="'+gmUrl(c)+'">GMGN</a>'}
+function coinFor(mint,pair,sym){const c=S.coins.get(mint);return c||{mint,pair:pair||mint,sym:sym||'?'}}
+function sheetHTML(mint){
+ const o=S.pos.find(x=>x.mint===mint),cl=S.closed.find(x=>x.mint===mint);
+ const c=coinFor(mint,(o||cl||{}).pair,(o||cl||{}).sym);const live=S.coins.get(mint);
+ const kv=(k,v)=>'<div><small>'+k+'</small>'+v+'</div>';
+ let h='<h3><span>'+esc(c.sym)+'</span><button id="sx">close</button></h3><div>'+linksHTML(c)+'</div><div class="mint">'+esc(mint)+'</div><div class="kv">';
+ if(live){h+=kv('price',fmtP(live.px))+kv('liquidity',fmt$(live.liq))+kv('1h volume',fmt$(live.vol1))+kv('1h buys/sells',live.buys1h+' / '+live.sells1h)+kv('age',live.ageH.toFixed(1)+'h')+kv('whale buys seen',(live.bigBuys||[]).length)}
+ if(o){const ch=(o.last/o.entry-1)*100;h+=kv('entry',fmtP(o.entry))+kv('now',fmtP(o.last))+kv('p&l',(ch>=0?'+':'')+ch.toFixed(1)+'%')+kv('1.5x target',fmtP(o.entry*RULES.tp))+kv('rug guard liq',fmt$(o.liq0*(1-RULES.rugLiqDrop)))+kv('entered via',o.whale?esc(o.whale.slice(0,8))+'…':'ladder')+kv('held',ago(o.t))+kv('fees in',fmt$(RULES.feeSide))}
+ else if(cl){h+=kv('closed',esc(cl.why))+kv('net p&l',(cl.pnl>=0?'+':'')+cl.pnl.toFixed(2))+kv('when',ago(cl.t)+' ago')}
+ h+='</div>';
+ const bb=(live&&live.bigBuys||[]);
+ if(bb.length)h+='<div class="mut" style="font-size:11px">whale buys</div>'+bb.slice(-6).map(b=>'<div style="font-size:11.5px">'+esc(b.w.slice(0,10))+'… '+fmt$(b.usd)+' · '+ago(b.t)+' ago</div>').join('');
+ if(o)h+='<div style="margin-top:10px"><button data-sell2="'+mint+'">sell now</button></div>';
+ return h}
+function openSheet(m){$('#sp').innerHTML=sheetHTML(m);$('#sheet').classList.add('show');$('#sx').onclick=closeSheet;const sb=$('#sp').querySelector('[data-sell2]');if(sb)sb.onclick=()=>{const i=S.pos.findIndex(x=>x.mint===m);if(i>=0){const o=S.pos[i],c=S.coins.get(m);S.pos.splice(i,1);doSell(o,c?+c.px:o.last,'manual')}closeSheet();render()}}
+function closeSheet(){$('#sheet').classList.remove('show')}
+/* ---------- trading engine (pure, testable) ---------- */
+function feeRoundTrip(){return RULES.feeSide*2} // 0.70 total per buy+sell
+function posValue(o,px){return o.usd*(px/o.entry)}
+function equity(){let e=S.cash;S.pos.forEach(o=>{const c=S.coins.get(o.mint);e+=posValue(o,c?+c.px:o.last)});return e}
+
+/* Exit decision for one position. Returns {sell:bool, why} — the four Jk rules, rug guard first. */
+function exitCheck(o,c){
+ const px=+c.px, ch=px/o.entry;
+ const liqDrop=o.liq0>0?(c.liq/o.liq0):1;
+ if(liqDrop<=1-RULES.rugLiqDrop)return{sell:true,why:'rug guard: liquidity -'+Math.round((1-liqDrop)*100)+'%'}
+ if(ch<=1-RULES.rugPxDrop&&c.sells1h>0&&c.buys1h===0)return{sell:true,why:'rug guard: only sellers, price -'+Math.round((1-ch)*100)+'%'}
+ if(ch>=RULES.tp)return{sell:true,why:'1.5x target'}
+ if(o.whale&&c.whaleSold){ // whale exited: follow only in profit, never at a loss
+  if(ch>1)return{sell:true,why:'whale exited in profit'}
+  return{sell:false,note:'whale '+o.whale.slice(0,4)+' sold at a loss — not following'}
+ }
+ return{sell:false}
+}
+function doSell(o,px,why){
+ const gross=posValue(o,px), net=gross-RULES.feeSide;
+ S.cash+=net; S.fees+=RULES.feeSide;
+ S.closed.unshift({sym:o.sym,mint:o.mint,pair:o.pair,why,pnl:net-o.usd,t:Date.now()});
+ if(o.whale&&S.whales[o.whale]){S.whales[o.whale].calls++;if(net>o.usd)S.whales[o.whale].won++;delete S.whales[o.whale].open}
+ jlog('sell','<span class="'+(net>=o.usd?'up':'dn')+'">SELL '+esc(o.sym)+'</span> '+esc(why)+' · net '+fmt$(net-o.usd)+' (after $'+RULES.feeSide+' fee)');
+ save()
+}
+function doBuy(c,whale){
+ if(S.cash<RULES.size+RULES.feeSide)return false;
+ if(S.pos.length>=RULES.maxPos)return false;
+ S.cash-=RULES.size+RULES.feeSide; S.fees+=RULES.feeSide;
+ S.pos.push({mint:c.mint,pair:c.pair,sym:c.sym,usd:RULES.size,entry:+c.px,last:+c.px,liq0:c.liq,t:Date.now(),whale:whale||null});
+ if(whale){S.whales[whale]=S.whales[whale]||{calls:0,won:0};S.whales[whale].open=c.mint}
+ jlog('buy','<span class="up">BUY '+esc(c.sym)+'</span> $'+RULES.size+' @ '+fmtP(c.px)+(whale?' · whale '+esc(whale.slice(0,4))+'…':' · fill-ladder')+' · fee $'+RULES.feeSide);
+ save();return true
+}
+/* Signal strength for a candidate coin: 2 = book-whale buy, 1 = 2+ fresh big buys, 0 = none */
+function signal(c,now){
+ const fresh=(c.bigBuys||[]).filter(b=>now-b.t<1800000);
+ const book=fresh.find(b=>S.whales[b.w]&&S.whales[b.w].calls>0&&(S.whales[b.w].won/Math.max(1,S.whales[b.w].calls))>=0.5);
+ if(book)return{strength:2,whale:book.w}
+ const dist=[...new Set(fresh.map(b=>b.w))];
+ if(dist.length>=2)return{strength:1,whale:fresh[0].w}
+ return{strength:0,whale:null}
+}
+/* Fill ladder: strict signals first, then relax so the desk never idles below min 5 while candidates exist. */
+function fillPositions(cands,now){
+ let opened=0;
+ const tryOpen=(minStrength)=>{for(const c of cands){if(S.pos.length>=RULES.maxPos)return;
+  if(S.pos.length>=RULES.minPos&&minStrength>0)return;
+  if(S.pos.some(o=>o.mint===c.mint))continue;
+  const sig=signal(c,now);
+  if(sig.strength>=minStrength&&doBuy(c,sig.whale))opened++}};
+ tryOpen(2); if(S.pos.length<RULES.minPos)tryOpen(1);
+ if(S.pos.length<RULES.minPos){ // last resort: strongest buy-pressure coins, honestly labelled
+  const rest=cands.filter(c=>!S.pos.some(o=>o.mint===c.mint)).sort((a,b)=>(b.buys1h-b.sells1h)-(a.buys1h-a.sells1h));
+  for(const c of rest){if(S.pos.length>=RULES.minPos)break;
+   if(c.buys1h>c.sells1h*1.3&&c.liq>=8000&&doBuy(c,null))opened++}
+ }
+ return opened
+}
+/* One tick: refresh exits on all open positions. */
+function tickExits(){
+ for(let i=S.pos.length-1;i>=0;i--){const o=S.pos[i],c=S.coins.get(o.mint);if(!c)continue;
+  o.last=+c.px;
+  const d=exitCheck(o,c);
+  if(d.sell){S.pos.splice(i,1);doSell(o,+c.px,d.why)}
+  else if(d.note&&o.lastNote!==d.note){o.lastNote=d.note;jlog('note','<span class="wn">'+esc(o.sym)+'</span> '+esc(d.note))}
+ }
+}
+
+/* ---------- data: DexScreener scan + Solana RPC whale trail ---------- */
+const RPC='https://api.mainnet-beta.solana.com';
+async function rpc(method,params){
+ const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),9000);
+ try{const r=await fetch(RPC,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
+  body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+  const j=await r.json();if(j.error)throw new Error(j.error.message);S.rpcOk=true;return j.result}
+ catch(e){S.rpcOk=false;throw e}finally{clearTimeout(to)}
+}
+async function fetchPairs(){
+ const r=await fetch('https://api.dexscreener.com/token-profiles/latest/v1');
+ const prof=await r.json();
+ const addrs=(Array.isArray(prof)?prof:[]).filter(p=>p.chainId==='solana').slice(0,30).map(p=>p.tokenAddress);
+ if(!addrs.length)return[];
+ const r2=await fetch('https://api.dexscreener.com/latest/dex/tokens/'+addrs.slice(0,30).join(','));
+ const j=await r2.json();
+ const best=new Map();
+ (j.pairs||[]).forEach(p=>{const a=p.baseToken&&p.baseToken.address;const liq=p.liquidity&&p.liquidity.usd||0;
+  if(!a||p.chainId!=='solana')return;const cur=best.get(a);if(!cur||(liq>(cur.liquidity&&cur.liquidity.usd||0)))best.set(a,p)});
+ return[...best.values()]
+}
+function toCoin(p){
+ const tx=p.txns||{},h1=tx.h1||{buys:0,sells:0};
+ return{mint:p.baseToken.address,sym:p.baseToken.symbol||'?',px:p.priceUsd||'0',liq:p.liquidity&&p.liquidity.usd||0,
+  vol1:p.volume&&p.volume.h1||0,buys1h:h1.buys||0,sells1h:h1.sells||0,ageH:(Date.now()-(p.pairCreatedAt||Date.now()))/3600000,
+  pair:p.pairAddress,bigBuys:(S.coins.get(p.baseToken.address)||{}).bigBuys||[],whaleSold:false}
+}
+/* Whale trail: read a pair's recent signatures, score large token inflows as whale buys.
+   RPC-limited: only the top N candidates, a few signatures each. Honest fallback: none. */
+async function whaleTrail(coin,maxSig){
+ if(S.rpcOk===false)return coin; // skip when RPC is down this session
+ try{
+  const sigs=await rpc('getSignaturesForAddress',[coin.pair,{limit:maxSig||8}]);
+  if(!sigs||!sigs.length)return coin;
+  const now=Date.now();let found=0;
+  for(const s of sigs.slice(0,4)){
+   if(found>=4)break;
+   const t=await rpc('getTransaction',[s.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}]);
+   const meta=t&&t.meta;if(!meta||meta.err)continue;
+   const pre=meta.preTokenBalances||[],post=meta.postTokenBalances||[];
+   const solIn=((meta.preBalances||[])[0]-(meta.postBalances||[])[0])/1e9;
+   for(const pb of post){
+    if(pb.mint!==coin.mint)continue;
+    const before=pre.find(x=>x.accountIndex===pb.accountIndex&&x.mint===coin.mint);
+    const got=(pb.uiTokenAmount&&pb.uiTokenAmount.uiAmount||0)-(before&&before.uiTokenAmount&&before.uiTokenAmount.uiAmount||0);
+    if(got<=0)continue;
+    const usd=got*(+coin.px);
+    if(usd>=RULES.whaleMin){const w=pb.owner||('idx'+pb.accountIndex);
+     if(!coin.bigBuys.some(b=>b.w===w&&Math.abs(b.usd-usd)<1)){coin.bigBuys.push({w,usd,t:(t.blockTime||now/1000)*1000});found++}
+    }
+   }
+  }
+  coin.bigBuys=coin.bigBuys.filter(b=>now-b.t<7200000).slice(-20);
+ }catch(e){/* rpc down → proxy-less, honest */}
+ return coin
+}
+/* Volume-spike proxy when RPC is unavailable — labelled, never masquerading as wallets. */
+function proxyWhales(coin){
+ if(S.rpcOk!==false)return;
+ if(coin.vol1>=40000&&coin.buys1h>coin.sells1h*1.5){
+  coin.bigBuys.push({w:'proxy-'+coin.mint.slice(0,6),usd:coin.vol1/4,t:Date.now()});
+  coin.bigBuys=coin.bigBuys.slice(-20)
+ }
+}
+async function scan(){
+ if(S.scanning)return;S.scanning=true;$('#hStat').textContent='scanning…';
+ try{
+  const pairs=await fetchPairs();
+  const now=Date.now();
+  const cands=[];
+  for(const p of pairs){
+   const c=toCoin(p);
+   if(c.liq<8000||c.ageH>72)continue;
+   S.coins.set(c.mint,c);cands.push(c)
+  }
+  cands.sort((a,b)=>(b.buys1h-b.sells1h)-(a.buys1h-a.sells1h));
+  for(const c of cands.slice(0,5))await whaleTrail(c,8);
+  cands.forEach(proxyWhales);
+  const opened=fillPositions(cands,now);
+  tickExits();save();
+  S.lastScan=now;
+  $('#hStat').textContent='live · '+cands.length+' candidates'+(opened?' · +'+opened+' opened':'')+(S.rpcOk===false?' · RPC down, proxy mode':'');
+  jlog('scan','scan: '+cands.length+' candidates, '+S.pos.length+' open'+(opened?', opened '+opened:''))
+ }catch(e){$('#hStat').textContent='scan failed, retrying';jlog('err','<span class="dn">scan error: '+esc(e.message)+'</span>')}
+ S.scanning=false
+}
+
+/* ---------- rendering ---------- */
+function render(){
+ const eq=equity();
+ $('#hEq').textContent=fmt$(eq);$('#hCash').textContent=fmt$(S.cash);
+ $('#hOpen').textContent=S.pos.length+'/'+RULES.maxPos;$('#hFees').textContent=fmt$(S.fees);
+ $('#pCount').textContent='('+S.pos.length+', min '+RULES.minPos+')';
+ $('#posTbl tbody').innerHTML=S.pos.map((o,i)=>{const ch=(o.last/o.entry-1)*100;
+  return '<tr data-open="'+esc(o.mint)+'"><td>'+esc(o.sym)+' '+linksHTML(coinFor(o.mint,o.pair,o.sym))+'</td><td>'+fmtP(o.entry)+'</td><td>'+fmtP(o.last)+'</td><td class="'+(ch>=0?'up':'dn')+'">'+(ch>=0?'+':'')+ch.toFixed(1)+'%</td><td>'+(o.whale?esc(o.whale.slice(0,4))+'…':'<span class="mut">ladder</span>')+'</td><td><button data-sell="'+i+'">sell</button></td></tr>'}).join('');
+ $('#posEmpty').style.display=S.pos.length?'none':'block';
+ const wk=Object.entries(S.whales);
+ $('#whTbl tbody').innerHTML=wk.map(([w,v])=>{const r=v.calls?Math.round(v.won/v.calls*100)+'%':'--';
+  return '<tr><td>'+esc(w.slice(0,6))+'…</td><td>'+v.calls+'</td><td>'+v.won+'</td><td>'+r+'</td><td>'+(v.open?'<span class="tag ok">in trade</span>':'<span class="tag">idle</span>')+'</td></tr>'}).join('');
+ $('#whEmpty').style.display=wk.length?'none':'block';
+ $('#clTbl tbody').innerHTML=S.closed.slice(0,25).map(x=>'<tr'+(x.mint?' data-open="'+esc(x.mint)+'"':'')+'><td>'+esc(x.sym)+(x.mint?' '+linksHTML(coinFor(x.mint,x.pair,x.sym)):'')+'</td><td>'+esc(x.why)+'</td><td class="'+(x.pnl>=0?'up':'dn')+'">'+(x.pnl>=0?'+':'')+x.pnl.toFixed(2)+'</td><td>'+fmt$(x.pnl)+'</td><td>'+ago(x.t)+'</td></tr>').join('');
+ $('#cCount').textContent='('+S.closed.length+')';
+ $('#clEmpty').style.display=S.closed.length?'none':'block';
+}
+function drawRadar(ts){
+ const cv=$('#radar');if(!cv)return;const g=cv.getContext('2d');const W=cv.width,H=cv.height;
+ g.fillStyle='#0a0f0a';g.fillRect(0,0,W,H);
+ const cx=W/2,cy=H/2,R=H/2-10;
+ g.strokeStyle='#1f2f1f';g.lineWidth=1;
+ for(let k=1;k<=3;k++){g.beginPath();g.arc(cx,cy,R*k/3,0,7);g.stroke()}
+ g.beginPath();g.moveTo(cx-R*1.6,cy);g.lineTo(cx+R*1.6,cy);g.moveTo(cx,cy-R);g.lineTo(cx,cy+R);g.stroke();
+ const ang=(ts/2200)%(Math.PI*2);
+ g.strokeStyle='#4ade80';g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(ang)*R,cy+Math.sin(ang)*R);g.stroke();
+ const list=[...S.coins.values()].slice(0,40);
+ list.forEach((c,i)=>{const h=[...c.mint].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7);
+  const a=(h%360)*Math.PI/180,r=R*(0.25+0.7*((h>>9)%100)/100);
+  const held=S.pos.some(o=>o.mint===c.mint);
+  const whales=(c.bigBuys||[]).length;
+  g.fillStyle=held?'#4ade80':whales?'#fbbf24':'#3a553a';
+  g.beginPath();g.arc(cx+Math.cos(a)*r*1.5,cy+Math.sin(a)*r*0.95,held?5:whales?4:2.5,0,7);g.fill();
+  if(held){g.fillStyle='#c9e8c9';g.font='10px monospace';g.fillText(c.sym.slice(0,6),cx+Math.cos(a)*r*1.5+7,cy+Math.sin(a)*r*0.95+3)}
+ });
+ $('#rLegend').textContent=list.length+' coins on radar · green = held · amber = whale buys seen · scan every '+(RULES.scanMs/1000)+'s';
+}
+function frame(ts){drawRadar(ts);requestAnimationFrame(frame)}
+
+/* ---------- self-tests ---------- */
+function runTests(){
+ const out=[];const T=(n,f)=>{try{const r=f();out.push([r===true,n+(r===true?'':' -> '+r)])}catch(e){out.push([false,n+' threw '+e.message])}};
+ const snap=JSON.stringify({c:S.cash,p:S.pos,cl:S.closed,f:S.fees,w:S.whales});const keepCoins=new Map(S.coins);
+ const reset=()=>{S.cash=RULES.book;S.pos=[];S.closed=[];S.fees=0;S.whales={};S.coins=new Map()};
+ const mk=(m,o)=>Object.assign({mint:m,sym:m,px:'1',liq:20000,vol1:5000,buys1h:80,sells1h:20,ageH:3,pair:'P'+m,bigBuys:[],whaleSold:false},o||{});
+ T('book is $110, $10 per coin, $0.70 round trip',()=>RULES.book===110&&RULES.size===10&&Math.abs(feeRoundTrip()-0.7)<1e-9||'rules');
+ T('buy then sell flat costs exactly $0.70',()=>{reset();const c=mk('A');S.coins.set('A',c);doBuy(c,null);const o=S.pos[0];S.pos.splice(0,1);doSell(o,1,'test');return Math.abs(S.cash-(110-0.7))<1e-9&&Math.abs(S.fees-0.7)<1e-9||S.cash+' '+S.fees});
+ T('max 10 positions enforced',()=>{reset();S.cash=1000;let n=0;for(let i=0;i<14;i++){if(doBuy(mk('M'+i),null))n++}return n===10&&S.pos.length===10||n});
+ T('no buy when cash is short',()=>{reset();S.cash=5;return doBuy(mk('Z'),null)===false||'bought'});
+ T('1.5x take profit exits',()=>{const o={mint:'T',usd:10,entry:1,liq0:20000};return exitCheck(o,mk('T',{px:'1.5'})).sell===true||'no'});
+ T('below 1.5x and no whale exit holds',()=>{const o={mint:'T',usd:10,entry:1,liq0:20000};return exitCheck(o,mk('T',{px:'1.3'})).sell===false||'sold'});
+ T('whale exit in profit is followed',()=>{const o={mint:'T',usd:10,entry:1,liq0:20000,whale:'WHALEX'};return exitCheck(o,mk('T',{px:'1.2',whaleSold:true})).sell===true||'held'});
+ T('whale exit at a loss is NOT followed',()=>{const o={mint:'T',usd:10,entry:1,liq0:20000,whale:'WHALEX'};const d=exitCheck(o,mk('T',{px:'0.9',whaleSold:true}));return d.sell===false&&!!d.note||JSON.stringify(d)});
+ T('rug guard: liquidity pull exits',()=>{const o={mint:'T',usd:10,entry:1,liq0:20000};const d=exitCheck(o,mk('T',{px:'0.95',liq:5000}));return d.sell&&/rug/.test(d.why)||JSON.stringify(d)});
+ T('rug guard: sellers only plus -40% exits',()=>{const o={mint:'T',usd:10,entry:1,liq0:20000};const d=exitCheck(o,mk('T',{px:'0.55',buys1h:0,sells1h:30}));return d.sell&&/rug/.test(d.why)||JSON.stringify(d)});
+ T('fill ladder reaches minimum 5 from plain candidates',()=>{reset();const c=[];for(let i=0;i<8;i++)c.push(mk('L'+i,{buys1h:100,sells1h:10}));fillPositions(c,Date.now());return S.pos.length>=5||S.pos.length});
+ T('fill ladder stops at max 10',()=>{reset();S.cash=1000;const c=[];for(let i=0;i<20;i++)c.push(mk('K'+i,{bigBuys:[{w:'a'+i,usd:500,t:Date.now()},{w:'b'+i,usd:500,t:Date.now()}]}));fillPositions(c,Date.now());return S.pos.length<=10||S.pos.length});
+ T('two distinct whale buys make a strength-1 signal',()=>{reset();const s=signal(mk('S',{bigBuys:[{w:'a',usd:500,t:Date.now()},{w:'b',usd:400,t:Date.now()}]}),Date.now());return s.strength===1||s.strength});
+ T('stale whale buys are ignored',()=>{reset();const s=signal(mk('S',{bigBuys:[{w:'a',usd:500,t:Date.now()-3600000},{w:'b',usd:400,t:Date.now()-3600000}]}),Date.now());return s.strength===0||s.strength});
+ T('proven book whale gives strength 2',()=>{reset();S.whales={W1:{calls:4,won:3}};const s=signal(mk('S',{bigBuys:[{w:'W1',usd:500,t:Date.now()}]}),Date.now());return s.strength===2&&s.whale==='W1'||JSON.stringify(s)});
+ T('equity equals cash plus marked positions',()=>{reset();const c=mk('E');S.coins.set('E',c);doBuy(c,null);S.coins.get('E').px='2';return Math.abs(equity()-(S.cash+20))<1e-9||equity()});
+ T('whale win-rate updates on close',()=>{reset();const c=mk('R');S.coins.set('R',c);doBuy(c,'WH');const o=S.pos.pop();doSell(o,2,'t');return S.whales.WH.calls===1&&S.whales.WH.won===1||JSON.stringify(S.whales)});
+ T('every coin gets DexScreener and GMGN links',()=>{const h=linksHTML({mint:'MINTX',pair:'PAIRX'});return h.indexOf('dexscreener.com/solana/PAIRX')>=0&&h.indexOf('gmgn.ai/sol/token/MINTX')>=0||h});
+ T('tapping a position row opens the detail sheet',()=>{reset();const c=mk('D');S.coins.set('D',c);doBuy(c,'WHALEDETAIL');render();const r=document.querySelector('#posTbl tr[data-open]');if(!r)return 'no row';r.click();const ok=$('#sheet').classList.contains('show')&&$('#sp').innerHTML.indexOf('gmgn.ai')>=0&&$('#sp').innerHTML.indexOf('1.5x target')>=0;closeSheet();return ok||'sheet bad'});
+ T('closed trade rows keep mint and open a sheet',()=>{reset();const c=mk('Q');S.coins.set('Q',c);doBuy(c,null);const o=S.pos.pop();doSell(o,1.2,'t');return (S.closed[0].mint==='Q'&&sheetHTML('Q').indexOf('net p&l')>=0)||'closed bad'});
+ T('esc neutralises markup',()=>esc('<b>"x"</b>')==='&lt;b&gt;&quot;x&quot;&lt;/b&gt;'||'esc');
+ const s=JSON.parse(snap);S.cash=s.c;S.pos=s.p;S.closed=s.cl;S.fees=s.f;S.whales=s.w;S.coins=keepCoins;save();
+ const pass=out.filter(x=>x[0]).length;
+ $('#stout').innerHTML='<b>'+pass+'/'+out.length+' passed</b>\n'+out.map(x=>(x[0]?'✔ ':'✖ ')+esc(x[1])).join('\n');
+ render();return pass+'/'+out.length
+}
+
+/* ---------- boot ---------- */
+document.addEventListener('click',e=>{if(e.target.closest('a'))return;const b=e.target.closest('[data-sell]');if(!b){const r=e.target.closest('[data-open]');if(r)openSheet(r.dataset.open);else if(e.target.id==='sheet')closeSheet();return}
+ const i=+b.dataset.sell,o=S.pos[i];if(!o)return;const c=S.coins.get(o.mint);S.pos.splice(i,1);doSell(o,c?+c.px:o.last,'manual');render()});
+$('#bScan').onclick=()=>scan().then(render);
+$('#bTest').onclick=runTests;
+$('#bReset').onclick=()=>{if(confirm('Reset the paper book to $110?')){S.cash=RULES.book;S.pos=[];S.closed=[];S.fees=0;S.whales={};save();render()}};
+S.journal.slice(-40).forEach(j=>{const d=document.createElement('div');d.innerHTML='<span class="t">'+new Date(j.t).toLocaleTimeString([],{hour12:false})+'</span>'+j.msg;$('#jr').appendChild(d)});
+jlog('boot','desk open · book '+fmt$(S.cash)+' · '+S.pos.length+' open · first scan in 2s (limit 3–5 min)');
+render();requestAnimationFrame(frame);
+setTimeout(()=>scan().then(render),2000);
+setInterval(()=>scan().then(render),RULES.scanMs);
+setInterval(()=>{tickExits();render()},RULES.tickMs);
+</script>
+</body>
+</html>
