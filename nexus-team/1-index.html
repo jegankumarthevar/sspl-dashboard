@@ -1,0 +1,159 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020">
+<title>Nexus Team Portal · Suresh Team</title>
+<style>
+:root{--bg:#080c1c;--card:#121936;--card2:#192250;--line:#27346e;--tx:#eef1ff;--mu:#97a3d6;--gold:#f5c04a;--mari:#38bdf8;--mad:#c084fc;--ok:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 15% -10%,#1f2e6b,#080c1c 70%) fixed;color:var(--tx);min-height:100vh;padding-bottom:84px}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;position:sticky;top:0;background:#080c1cf0;backdrop-filter:blur(10px);z-index:20;border-bottom:1px solid var(--line)}
+.logo{font-weight:900;letter-spacing:.6px;line-height:1.1}.logo small{display:block;font-weight:600;font-size:10px;color:var(--mu);letter-spacing:1.5px}.logo b{color:var(--gold)}
+main{max-width:1000px;margin:auto;padding:12px}
+.card{background:linear-gradient(155deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 10px 30px #0007}
+h2{margin:2px 0 10px;font-size:19px}h3{margin:0 0 8px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.grid .card{margin:0}
+input,select,textarea,button{font:inherit;color:var(--tx);background:#0b1130;border:1px solid #31407f;border-radius:12px;padding:12px;width:100%;margin:5px 0;outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:76px;resize:vertical}
+label{font-size:12px;color:var(--mu);display:block;margin-top:6px}
+button{cursor:pointer;background:linear-gradient(90deg,#f5c04a,#f59e0b);color:#1a1200;font-weight:800;border:0}
+button.sec{background:#222d63;color:var(--tx);font-weight:600}button.sm{width:auto;padding:7px 13px;font-size:13px;margin:0}button.danger{background:#7f1d1d;color:#fff}
+button:disabled{opacity:.5}
+nav.bot{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0a1030f5;backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+nav.bot button{background:none;color:var(--mu);border-radius:0;margin:0;padding:10px 2px;font-size:11px;font-weight:600;flex:1;display:flex;flex-direction:column;gap:2px;align-items:center}
+nav.bot button span{font-size:19px}nav.bot button.on{color:var(--gold)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:800;margin:1px 2px 1px 0}
+.pm{background:#0c4a6e;color:#bae6fd}.pd{background:#581c87;color:#e9d5ff}.pp{background:#7f1d1d;color:#fecdd3}.po{background:#064e3b;color:#a7f3d0}.pg{background:#78350f;color:#fde68a}
+.big{font-size:27px;font-weight:900}.mu{color:var(--mu);font-size:13px}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.r3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.av{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#2a3669;flex:none!important;display:grid;place-items:center;font-weight:800}
+.item{padding:11px 0;border-top:1px solid #243064}.item:first-child{border-top:0}
+.warn{background:#7c2d12;border-radius:12px;padding:9px 11px;margin:8px 0;font-size:13px}.good{background:#064e3b;border-radius:12px;padding:9px 11px;margin:8px 0;font-size:13px}
+img.th{max-width:100%;max-height:220px;border-radius:12px;margin-top:6px;display:block}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:8px}.bars div{flex:1;border-radius:5px 5px 0 0;min-height:3px;position:relative}
+.tabs{display:flex;gap:6px;overflow:auto;margin:6px 0}.tabs button{width:auto;white-space:nowrap;background:#1b2552;color:var(--mu);margin:0}.tabs button.on{background:var(--gold);color:#1a1200}
+.prog{height:8px;background:#0b1130;border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#f5c04a)}
+.chk{display:flex;flex-wrap:wrap;gap:6px}.chk label{margin:0;background:#0b1130;border:1px solid #31407f;border-radius:99px;padding:6px 12px;color:var(--tx);font-size:13px}.chk input{width:auto;margin:0 6px 0 0}
+a{color:var(--gold)}#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#000d;padding:10px 16px;border-radius:12px;z-index:50;display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;border-top:1px solid #243064;text-align:left}th{color:var(--mu);font-weight:600;border:0}
+</style></head><body>
+<header><div class="logo">NEXUS <b>TEAM</b> PORTAL<small>SURESH TEAM</small></div><div id="who" class="mu"></div></header>
+<main id="app"></main><div id="toast"></div><nav class="bot" id="nav" style="display:none"></nav>
+<script>
+const SB='https://pviihqsvndkamfqnvbbf.supabase.co',KEY='sb_publishable_hV6Sv0rL5e6vRfNgqDWtVA_0f0CiNl5';
+const TEAMS={mari:'Mari Team',madhesh:'Madhesh Team'},TC={mari:'pm',madhesh:'pd'};
+const ET={web3:{l:'Web 3.0',m:'Zoom',t:3},workshop:{l:'Workshop',m:'Zoom',t:3},fmd:{l:'FMD',m:'Live / Zoom',t:null},level1:{l:'Level 1',m:'Live',t:1},weare:{l:'WE ARE with Nexus',m:'Live',t:1}};
+const CATS=['Meeting','Web 3.0','Workshop','FMD','Level 1','WE ARE with Nexus','Excel report','Photos','Other'];
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>{const x=d||new Date();return new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const today=()=>iso(),month=()=>today().slice(0,7);
+const fD=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const fM=m=>new Date(m+'-01T00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+const inr=n=>'₹'+(+n||0).toLocaleString('en-IN');
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)};
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const hp=(phone,pin)=>sha('nexus|'+phone.replace(/\D/g,'').slice(-10)+'|'+pin),ha=pin=>sha('nexus|admin|'+pin);
+async function q(path,opt={}){const r=await fetch(SB+'/rest/v1/'+path,{method:opt.method||'GET',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:opt.prefer||'return=representation'},body:opt.body?JSON.stringify(opt.body):undefined});
+ const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.hint))||t||r.status);return j}
+const rpc=(f,a)=>q('rpc/'+f,{method:'POST',body:a});
+let S=JSON.parse(localStorage.getItem('nx_session')||'null'),tab='home',mode='login',poll=null,adminPin=null;
+const save=()=>localStorage.setItem('nx_session',JSON.stringify(S));
+const isAdmin=()=>S&&S.role==='admin';
+const pend=u=>{const p=[];if(!u.photo)p.push('Photo');if(!u.email)p.push('Mail ID');if(!u.phone)p.push('Phone');if(!u.name)p.push('Name');return p};
+const av=u=>u.photo?`<img class="av" src="${u.photo}">`:`<div class="av">${esc((u.name||'?')[0]).toUpperCase()}</div>`;
+function setNav(items){const n=$('#nav');if(!items){n.style.display='none';return}n.style.display='flex';n.innerHTML=items.map(([k,i,l])=>`<button class="${tab==k?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}</button>`).join('')}
+function go(t){tab=t;window.scrollTo(0,0);render()}
+function render(){clearInterval(poll);const u=S;$('#who').innerHTML=u?`${esc(u.name)} <button class="sm sec" onclick="logout()">Logout</button>`:'';
+ if(!u){setNav(null);return login()}
+ if(isAdmin()){setNav([['home','🏠','Home'],['events','📅','Events'],['reports','📝','Reports'],['members','👥','Members'],['files','📎','Files'],['settings','⚙️','Settings']]);return adminView()}
+ setNav([['home','🏠','Home'],['report','📝','Report'],['events','📅','Events'],['files','📎','Files'],['team','👥','Team'],['profile','🙍','Me']]);return memberView()}
+function logout(){S=null;localStorage.removeItem('nx_session');adminPin=null;mode='login';render()}
+/* ---------- LOGIN ---------- */
+async function login(){const st=await rpc('nx_admin_status',{}).catch(()=>true);
+ $('#app').innerHTML=`<div class="card" style="max-width:460px;margin:30px auto"><h2>Welcome to Nexus Team</h2><div class="mu">Suresh Team · Mari Team · Madhesh Team</div>
+ <div class="tabs"><button class="${mode=='login'?'on':''}" onclick="mode='login';render()">Login</button><button class="${mode=='signup'?'on':''}" onclick="mode='signup';render()">New member</button><button class="${mode=='admin'?'on':''}" onclick="mode='admin';render()">Suresh</button></div>
+ ${mode=='admin'?`<input id="ap" type="password" inputmode="numeric" placeholder="${st?'Suresh PIN':'Create Suresh PIN (first time)'}"><button onclick="adminLogin(${st})">${st?'Open Main Dashboard':'Set PIN and open'}</button>`:
+ mode=='signup'?`<input id="n" placeholder="Full name"><select id="t"><option value="mari">Mari Team</option><option value="madhesh">Madhesh Team</option></select><select id="r"><option value="member">Member</option><option value="builder">Builder (team head)</option></select><input id="p" inputmode="tel" placeholder="Phone number"><input id="pin" type="password" inputmode="numeric" placeholder="Create PIN (4+ digits)"><button onclick="signup()">Create account</button>`:
+ `<input id="p" inputmode="tel" placeholder="Phone number"><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><button onclick="doLogin()">Login</button>`}</div>`}
+async function adminLogin(set){const p=$('#ap').value;if(p.length<4)return toast('PIN needs 4+ digits');
+ try{if(set){if(!await rpc('nx_admin_login',{p_pin:await ha(p)}))return toast('Wrong PIN')}else{await rpc('nx_admin_set',{p_pin:await ha(p),p_old:''})}
+ adminPin=await ha(p);S={role:'admin',name:'Suresh'};save();tab='home';render()}catch(e){toast(e.message)}}
+async function signup(){const n=$('#n').value.trim(),p=$('#p').value.trim(),pin=$('#pin').value;if(!n||p.replace(/\D/g,'').length<10||pin.length<4)return toast('Name, 10 digit phone and 4+ digit PIN needed');
+ try{S=await rpc('nx_signup',{p_name:n,p_phone:p.replace(/\D/g,'').slice(-10),p_pin:await hp(p,pin),p_team:$('#t').value,p_role:$('#r').value});save();tab='home';render()}catch(e){toast(/PHONE_EXISTS/.test(e.message)?'Phone already registered':e.message)}}
+async function doLogin(){const p=$('#p').value.trim(),pin=$('#pin').value;try{const u=await rpc('nx_login',{p_phone:p.replace(/\D/g,'').slice(-10),p_pin:await hp(p,pin)});if(!u)return toast('Wrong phone or PIN');S=u;save();tab='home';render()}catch(e){toast(e.message)}}
+/* ---------- shared data ---------- */
+const tl=(t,cb)=>{poll=setInterval(cb,25000)};
+async function getMembers(team){return q('nx_members?select=id,name,phone,email,photo,team,role,created_at&order=created_at.asc'+(team?'&team=eq.'+team:''))}
+async function getReports(team,from){return q('nx_reports?select=*&order=rdate.desc,created_at.desc&limit=400'+(team?'&team=eq.'+team:'')+(from?'&rdate=gte.'+from:''))}
+async function getEvents(team,m){return q('nx_events?select=*&order=edate.desc&limit=400'+(team?'&team=eq.'+team:'')+(m?`&edate=gte.${m}-01&edate=lt.${nextM(m)}-01`:''))}
+async function getFiles(team){return q('nx_uploads?select=id,team,by_name,member_id,heading,cat,udate,filename,mime,size,created_at&order=created_at.desc&limit=200'+(team?'&team=eq.'+team:''))}
+const nextM=m=>{const d=new Date(m+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,7)};
+const sum=(a,f)=>a.reduce((x,y)=>x+(+f(y)||0),0);
+const canDel=x=>isAdmin()||x.member_id===S.id;
+async function del(tbl,id){if(!confirm('Delete this entry?'))return;try{await q(`${tbl}?id=eq.${id}`,{method:'DELETE'});toast('Deleted');refresh()}catch(e){toast(e.message)}}
+let refresh=()=>{};
+/* ---------- forms/lists ---------- */
+const reportForm=()=>`<div class="card"><h2>Daily report</h2><label>Date</label><input id="d" type="date" value="${today()}"><label>Work done today</label><textarea id="w" placeholder="Meetings, calls, follow-ups, joinings…"></textarea><label>Business done today (₹)</label><input id="b" type="number" inputmode="decimal" placeholder="0"><label>Notes (optional)</label><textarea id="nt"></textarea><button onclick="addReport()">Submit report</button></div>`;
+async function addReport(){if(!$('#w').value.trim())return toast('Write the work done');try{await q('nx_reports',{method:'POST',body:{team:S.team,member_id:S.id,by_name:S.name,rdate:$('#d').value||today(),work:$('#w').value.trim(),business:+$('#b').value||0,notes:$('#nt').value}});toast('Report saved ✔');$('#w').value='';$('#b').value='';$('#nt').value='';refresh()}catch(e){toast(e.message)}}
+function repHtml(r,showTeam){return `<div class="item"><b>${fD(r.rdate)}</b> ${showTeam?`<span class="pill ${TC[r.team]}">${TEAMS[r.team]}</span>`:''} <span class="pill po">${inr(r.business)}</span><div>${esc(r.work)}</div>${r.notes?`<div class="mu">${esc(r.notes)}</div>`:''}<div class="mu">by ${esc(r.by_name)} ${canDel(r)?`· <a href="#" onclick="del('nx_reports','${r.id}');return false">delete</a>`:''}</div></div>`}
+async function loadReports(el,team){const r=await getReports(team);$(el).innerHTML=r.map(x=>repHtml(x,!team)).join('')||'<div class="mu">No reports yet</div>'}
+const eventForm=async()=>{const ms=S&&S.team?await getMembers(S.team):[];return `<div class="card"><h2>Record an event</h2><div class="mu">Add each Web 3.0, Workshop, FMD, Level 1 or WE ARE with Nexus your team took part in.</div>
+<label>Event type</label><select id="et" onchange="$('#em').value=ET[this.value].m">${Object.entries(ET).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('')}</select>
+<div class="row"><div><label>Date</label><input id="ed" type="date" value="${today()}"></div><div><label>Mode</label><input id="em" value="${ET.web3.m}"></div></div>
+<label>Members who attended (tick)</label><div class="chk" id="eat">${ms.map(m=>`<label><input type="checkbox" value="${esc(m.name)}">${esc(m.name)}</label>`).join('')||'<span class="mu">No members yet</span>'}</div>
+<label>Total participants (including guests)</label><input id="ec" type="number" inputmode="numeric" placeholder="0"><label>Notes</label><textarea id="en" placeholder="Topic, speaker, result…"></textarea><button onclick="addEvent()">Save event</button></div>`};
+async function addEvent(){const names=[...document.querySelectorAll('#eat input:checked')].map(x=>x.value);const c=+$('#ec').value||names.length;
+ try{await q('nx_events',{method:'POST',body:{team:S.team,member_id:S.id,by_name:S.name,edate:$('#ed').value||today(),etype:$('#et').value,mode:$('#em').value,attendees:c,names:names.join(', '),notes:$('#en').value}});toast('Event saved ✔');refresh()}catch(e){toast(e.message)}}
+function evSummary(evs,mon){return `<table><tr><th>Event</th><th>Held</th><th>Target</th><th>Participants</th></tr>${Object.entries(ET).map(([k,v])=>{const e=evs.filter(x=>x.etype===k);const n=e.length;const ok=v.t?n>=v.t:n>0;return `<tr><td>${v.l}<div class="mu">${v.m}</div></td><td><span class="pill ${ok?'po':'pg'}">${n}</span></td><td>${v.t?v.t+'/month':'–'}</td><td>${sum(e,x=>x.attendees)}</td></tr>`}).join('')}</table>`}
+async function loadEvents(el,team,mon){const evs=await getEvents(team,mon);const teams=team?[team]:['mari','madhesh'];
+ let h=teams.map(t=>`<div class="card"><h3><span class="pill ${TC[t]}">${TEAMS[t]}</span> ${fM(mon)}</h3>${evSummary(evs.filter(e=>e.team===t),mon)}</div>`).join('');
+ h+=`<div class="card"><h3>Event log</h3>${evs.map(e=>`<div class="item"><b>${esc(ET[e.etype]?.l||e.etype)}</b> ${team?'':`<span class="pill ${TC[e.team]}">${TEAMS[e.team]}</span>`}<span class="pill pm">${esc(e.mode||'')}</span><div class="mu">${fD(e.edate)} · ${e.attendees} participants · by ${esc(e.by_name)} ${canDel(e)?`· <a href="#" onclick="del('nx_events','${e.id}');return false">delete</a>`:''}</div>${e.names?`<div>${esc(e.names)}</div>`:''}${e.notes?`<div class="mu">${esc(e.notes)}</div>`:''}</div>`).join('')||'<div class="mu">No events this month</div>'}</div>`;
+ $(el).innerHTML=h}
+const fileForm=()=>`<div class="card"><h2>Upload</h2><label>Heading</label><input id="uh" placeholder="e.g. Web 3.0 session, Salem"><div class="row"><div><label>Category</label><select id="uc">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div><div><label>Date</label><input id="ud" type="date" value="${today()}"></div></div><label>File (photo, Excel, PDF)</label><input id="uf" type="file" accept="image/*,.xlsx,.xls,.csv,.pdf"><div class="mu">Photos are compressed automatically. Other files up to 2 MB.</div><button id="ub" onclick="addFile()">Upload</button></div>`;
+const rd=f=>new Promise(r=>{const x=new FileReader;x.onload=()=>r(x.result);x.readAsDataURL(f)});
+const shrink=(f,m,qa=.72)=>new Promise((res,rej)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',qa))};i.onerror=rej;i.src=URL.createObjectURL(f)});
+async function addFile(){const f=$('#uf').files[0],h=$('#uh').value.trim();if(!h||!f)return toast('Heading and file needed');$('#ub').disabled=true;
+ try{let data,mime=f.type;if(mime.startsWith('image/')){data=await shrink(f,1000);mime='image/jpeg'}else{if(f.size>2097152)throw new Error('File over 2 MB');data=await rd(f)}
+ await q('nx_uploads',{method:'POST',prefer:'return=minimal',body:{team:S.team,member_id:S.id,by_name:S.name,heading:h,cat:$('#uc').value,udate:$('#ud').value,filename:f.name,mime,size:f.size,data}});toast('Uploaded ✔');$('#uh').value='';$('#uf').value='';refresh()}catch(e){toast(e.message)}$('#ub').disabled=false}
+async function loadFiles(el,team){const l=await getFiles(team);$(el).innerHTML=`<div class="card"><h3>Uploads</h3>${l.map(x=>`<div class="item" id="f${x.id}"><b>${esc(x.heading)}</b> <span class="pill pm">${esc(x.cat)}</span> ${team?'':`<span class="pill ${TC[x.team]}">${TEAMS[x.team]}</span>`}<div class="mu">${x.udate?fD(x.udate):''} · ${esc(x.by_name)} · ${esc(x.filename)} ${canDel(x)?`· <a href="#" onclick="del('nx_uploads','${x.id}');return false">delete</a>`:''}</div><button class="sm sec" style="margin-top:6px" onclick="openFile('${x.id}',this)">View / Download</button></div>`).join('')||'<div class="mu">Nothing uploaded yet</div>'}</div>`}
+async function openFile(id,btn){btn.textContent='Loading…';try{const r=(await q('nx_uploads?select=data,mime,filename&id=eq.'+id))[0];const box=btn.parentElement;btn.remove();
+ box.insertAdjacentHTML('beforeend',r.mime.startsWith('image/')?`<img class="th" src="${r.data}">`:`<a href="${r.data}" download="${esc(r.filename)}">⬇ ${esc(r.filename)}</a>`)}catch(e){toast(e.message)}}
+function profileHtml(u){return `<div class="card"><h2>My profile</h2><div class="row"><div style="flex:none;width:84px">${u.photo?`<img class="av" style="width:84px;height:84px" src="${u.photo}">`:`<div class="av" style="width:84px;height:84px;font-size:30px">${esc(u.name[0]||'?').toUpperCase()}</div>`}</div><div><label>Profile photo</label><input type="file" accept="image/*" onchange="setPhoto(this)"></div></div>
+<label>Name</label><input id="pn" value="${esc(u.name)}"><label>Phone number</label><input id="pp" inputmode="tel" value="${esc(u.phone)}"><label>Mail ID</label><input id="pe" type="email" value="${esc(u.email)}" placeholder="name@gmail.com"><button onclick="saveProfile()">Save profile</button>${pend(u).length?`<div class="warn">Pending: ${pend(u).join(', ')}</div>`:'<div class="good">Profile complete ✔</div>'}</div>`}
+async function setPhoto(i){try{const p=await shrink(i.files[0],256,.75);await q('nx_members?id=eq.'+S.id,{method:'PATCH',body:{photo:p}});S.photo=p;save();toast('Photo saved');render()}catch(e){toast(e.message)}}
+async function saveProfile(){try{const b={name:$('#pn').value.trim(),phone:$('#pp').value.replace(/\D/g,'').slice(-10),email:$('#pe').value.trim()};if(!b.name||b.phone.length<10)return toast('Name and phone needed');await q('nx_members?id=eq.'+S.id,{method:'PATCH',body:b});Object.assign(S,b);save();toast('Saved ✔');render()}catch(e){toast(e.message)}}
+function memberRow(u,admin){const p=pend(u);return `<div class="item row"><div style="flex:none">${av(u)}</div><div style="flex:5"><b>${esc(u.name)}</b> ${u.role=='builder'?'<span class="pill pg">Builder</span>':''}<div class="mu">${esc(u.phone)||'Pending'} · ${esc(u.email)||'<i>Mail pending</i>'}</div>${p.length?`<span class="pill pp">Pending: ${p.join(', ')}</span>`:'<span class="pill po">Complete</span>'}${admin?` <a href="tel:${esc(u.phone)}">Call</a> · <a href="https://wa.me/91${esc(u.phone)}" target="_blank">WhatsApp</a> · <a href="#" onclick="resetPin('${u.id}','${esc(u.name)}');return false">Reset PIN</a>`:''}</div></div>`}
+async function resetPin(id,n){const p=prompt('New PIN for '+n+' (4+ digits)');if(!p||p.length<4)return;const m=(await getMembers()).find(x=>x.id===id);try{const ok=await rpc('nx_reset_member_pin',{p_admin:adminPin||await ha(prompt('Suresh PIN')),p_member:id,p_pin:await hp(m.phone,p)});toast(ok?'PIN reset':'Not allowed')}catch(e){toast(e.message)}}
+/* ---------- MEMBER VIEW ---------- */
+function memberView(){const u=S,A=$('#app');
+ if(tab=='home'){A.innerHTML=`<div class="card"><h2>Hi ${esc(u.name)} 👋</h2><span class="pill ${TC[u.team]}">${TEAMS[u.team]}</span><span class="mu"> · Suresh Team</span><div id="hs"></div></div><div id="hl"></div>`;
+  refresh=async()=>{const [r,ev,mem]=await Promise.all([getReports(u.team,month()+'-01'),getEvents(u.team,month()),getMembers(u.team)]);const me=mem.find(x=>x.id===u.id)||u;const td=r.filter(x=>x.rdate===today());
+   $('#hs').innerHTML=(pend(me).length?`<div class="warn">Your profile is pending: ${pend(me).join(', ')}. <a href="#" onclick="go('profile');return false">Complete now</a></div>`:'')+(td.length?'':'<div class="warn">No report for today yet. <a href="#" onclick="go(\'report\');return false">Add report</a></div>')+`<div class="r3"><div><div class="mu">Today</div><div class="big">${inr(sum(td,x=>x.business))}</div></div><div><div class="mu">This month</div><div class="big">${inr(sum(r,x=>x.business))}</div></div><div><div class="mu">Events</div><div class="big">${ev.length}</div></div></div>`;
+   $('#hl').innerHTML=`<div class="card"><h3>Recent reports</h3>${r.slice(0,6).map(x=>repHtml(x)).join('')||'<div class="mu">None yet</div>'}</div>`};}
+ else if(tab=='report'){A.innerHTML=reportForm()+'<div class="card"><h3>Team reports</h3><div id="rl"></div></div>';refresh=()=>loadReports('#rl',u.team)}
+ else if(tab=='events'){A.innerHTML=`<div id="ef"></div><div class="card"><label>Month</label><input id="mm" type="month" value="${month()}" onchange="refresh()"></div><div id="el"></div>`;eventForm().then(h=>$('#ef').innerHTML=h);refresh=()=>loadEvents('#el',u.team,$('#mm').value||month())}
+ else if(tab=='files'){A.innerHTML=fileForm()+'<div id="fl"></div>';refresh=()=>loadFiles('#fl',u.team)}
+ else if(tab=='team'){A.innerHTML='<div class="card"><h2>'+TEAMS[u.team]+' members</h2><div id="tm"></div></div>';refresh=async()=>{const m=await getMembers(u.team);$('#tm').innerHTML=`<div class="mu">${m.length} members · ${m.filter(x=>pend(x).length).length} pending profiles</div>`+m.map(x=>memberRow(x,false)).join('')}}
+ else if(tab=='profile'){A.innerHTML=profileHtml(u);refresh=()=>{}}
+ refresh();tl(0,()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))refresh()})}
+/* ---------- ADMIN VIEW ---------- */
+function adminView(){const A=$('#app');
+ if(tab=='home'){A.innerHTML='<div class="card"><h2>Main Dashboard</h2><div class="mu">Suresh Team · both builder teams, shown separately · '+fD(today())+'</div></div><div class="grid" id="ah"></div><div id="ax"></div>';
+  refresh=async()=>{const from=iso(new Date(Date.now()-13*864e5));const [r,m,ev]=await Promise.all([getReports(null,from),getMembers(),getEvents(null,month())]);
+   let tot=0;const cards=['mari','madhesh'].map(t=>{const rr=r.filter(x=>x.team===t),mm=m.filter(x=>x.team===t),td=rr.filter(x=>x.rdate===today());tot+=sum(rr,x=>x.business);
+    const days=[...Array(14)].map((_,i)=>iso(new Date(Date.now()-(13-i)*864e5)));const vals=days.map(d=>sum(rr.filter(x=>x.rdate===d),x=>x.business));const mx=Math.max(1,...vals);const pc=mm.filter(x=>pend(x).length).length;
+    return `<div class="card"><h3><span class="pill ${TC[t]}">${TEAMS[t]}</span> ${mm.length} members</h3><div class="mu">Business today</div><div class="big">${inr(sum(td,x=>x.business))}</div><div class="mu">Last 14 days: ${inr(sum(rr,x=>x.business))} · Events this month: ${ev.filter(e=>e.team===t).length}</div>
+    <div class="bars">${vals.map((v,i)=>`<div title="${days[i]} ${inr(v)}" style="height:${Math.max(3,v/mx*100)}%;background:var(${t=='mari'?'--mari':'--mad'})"></div>`).join('')}</div>
+    <div style="margin-top:8px">${td.length?`<span class="pill po">Reported today (${td.length})</span>`:'<span class="pill pp">No report today</span>'} <span class="pill ${pc?'pp':'po'}">${pc} pending profiles</span></div>
+    <div class="mu" style="margin-top:8px">Latest reports</div>${rr.slice(0,3).map(x=>repHtml(x)).join('')||'<div class="mu">None yet</div>'}</div>`}).join('');
+   $('#ah').innerHTML=cards;$('#ax').innerHTML=`<div class="card"><h3>Business, last 14 days (both teams)</h3><div class="big">${inr(tot)}</div><button class="sec sm" onclick="exportCSV()">Download reports CSV</button></div>`}}
+ else if(tab=='events'){A.innerHTML='<div class="card"><h2>Monthly events</h2><div class="mu">Web 3.0, Workshop, FMD, Level 1, WE ARE with Nexus · both teams</div><label>Month</label><input id="mm" type="month" value="'+month()+'" onchange="refresh()"></div><div class="grid" id="el"></div>';
+  refresh=async()=>{const mon=$('#mm').value||month(),evs=await getEvents(null,mon);$('#el').innerHTML=['mari','madhesh'].map(t=>{const e=evs.filter(x=>x.team===t);return `<div class="card"><h3><span class="pill ${TC[t]}">${TEAMS[t]}</span> ${fM(mon)}</h3>${evSummary(e,mon)}<div class="mu" style="margin-top:8px">Log</div>${e.map(x=>`<div class="item"><b>${esc(ET[x.etype]?.l||x.etype)}</b> <span class="pill pm">${esc(x.mode||'')}</span><div class="mu">${fD(x.edate)} · ${x.attendees} participants · ${esc(x.by_name)}</div>${x.names?`<div>${esc(x.names)}</div>`:''}${x.notes?`<div class="mu">${esc(x.notes)}</div>`:''}</div>`).join('')||'<div class="mu">No events recorded</div>'}</div>`}).join('')}}
+ else if(tab=='reports'){A.innerHTML='<div class="card"><h2>All daily reports</h2><div class="row"><select id="rt" onchange="refresh()"><option value="">Both teams</option><option value="mari">Mari Team</option><option value="madhesh">Madhesh Team</option></select><input id="rf" type="date" onchange="refresh()"></div></div><div class="card" id="rl"></div>';
+  refresh=async()=>{const r=await getReports($('#rt').value||null,$('#rf').value||null);$('#rl').innerHTML=`<div class="mu">${r.length} reports · ${inr(sum(r,x=>x.business))}</div>`+r.map(x=>repHtml(x,true)).join('')}}
+ else if(tab=='members'){A.innerHTML='<div class="card"><h2>All members</h2><input id="ms" placeholder="Search name / phone" oninput="refresh()"><select id="mf" onchange="refresh()"><option value="">Both teams</option><option value="pending">Pending profiles only</option></select></div><div class="grid" id="ml"></div>';
+  refresh=async()=>{const m=await getMembers(),s=($('#ms').value||'').toLowerCase(),f=$('#mf').value;$('#ml').innerHTML=['mari','madhesh'].map(t=>{let mm=m.filter(x=>x.team===t);const pc=mm.filter(x=>pend(x).length).length;mm=mm.filter(x=>(x.name+x.phone).toLowerCase().includes(s)&&(f!='pending'||pend(x).length));return `<div class="card"><h3><span class="pill ${TC[t]}">${TEAMS[t]}</span> ${m.filter(x=>x.team===t).length} members · <span style="color:var(--bad)">${pc} pending</span></h3>${mm.map(x=>memberRow(x,true)).join('')||'<div class="mu">No members</div>'}</div>`}).join('')}}
+ else if(tab=='files'){A.innerHTML='<div class="card"><h2>All uploads</h2></div><div id="fl"></div>';refresh=()=>loadFiles('#fl',null)}
+ else if(tab=='settings'){A.innerHTML=`<div class="card"><h3>Change Suresh PIN</h3><input id="op" type="password" inputmode="numeric" placeholder="Current PIN"><input id="np" type="password" inputmode="numeric" placeholder="New PIN (4+ digits)"><button onclick="chPin()">Update PIN</button></div><div class="card"><h3>Export</h3><button class="sec" onclick="exportCSV()">Download all reports (CSV)</button></div>`;refresh=()=>{}}
+ refresh();tl(0,()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))refresh()})}
+async function chPin(){if($('#np').value.length<4)return toast('4+ digits');try{const ok=await rpc('nx_admin_set',{p_pin:await ha($('#np').value),p_old:await ha($('#op').value)});if(ok){adminPin=await ha($('#np').value);toast('PIN updated')}else toast('Current PIN wrong')}catch(e){toast(e.message)}}
+async function exportCSV(){const r=await getReports(null,null),c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const t=['Date,Team,By,Business,Work,Notes'].concat(r.map(x=>[x.rdate,TEAMS[x.team],x.by_name,x.business,x.work,x.notes].map(c).join(','))).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='suresh_team_reports.csv';a.click()}
+render();
+</script></body></html>
